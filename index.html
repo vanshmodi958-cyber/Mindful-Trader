@@ -1,0 +1,718 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>MindfulTrader</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,600;12..96,800&family=Figtree:wght@400;500;600;700&display=swap">
+<style>
+/* layout: fixed sidebar + one content column; music room floats above everything */
+:root{--bg:#edf0f7;--card:#fff;--ink:#1a2140;--mute:#616a8a;--line:#dbe0ee;--soft:#f3f5fb;--win:#11795a;--loss:#c23a48;--al:#4a52c4;--ad:#98a0ff;--accent:var(--al);--on:#fff;--side:#1a2140;--sideink:#c7cdec;
+--fd:"Bricolage Grotesque",system-ui,sans-serif;--fb:"Figtree",system-ui,sans-serif}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){color-scheme:dark;--bg:#11142a;--card:#1a1e3a;--ink:#e9ebfa;--mute:#9aa1c4;--line:#2c3155;--soft:#22274a;--win:#48cc9b;--loss:#ff7d87;--accent:var(--ad);--on:#11142a;--side:#0b0d1d;--sideink:#b6bce0}}
+:root[data-theme="dark"]{color-scheme:dark;--bg:#11142a;--card:#1a1e3a;--ink:#e9ebfa;--mute:#9aa1c4;--line:#2c3155;--soft:#22274a;--win:#48cc9b;--loss:#ff7d87;--accent:var(--ad);--on:#11142a;--side:#0b0d1d;--sideink:#b6bce0}
+:root[data-accent="teal"]{--al:#0e7480;--ad:#55cbd4}
+:root[data-accent="plum"]{--al:#8b3f9e;--ad:#d79be8}
+:root[data-accent="amber"]{--al:#99590a;--ad:#f2b657}
+:root[data-accent="rose"]{--al:#b83268;--ad:#ff8fb8}
+*{box-sizing:border-box}
+body{background:var(--bg);color:var(--ink);font:15px/1.5 var(--fb)}
+h1,h2,h3{font-family:var(--fd);margin:0;text-wrap:balance;letter-spacing:-.01em}
+h1{font-size:30px;font-weight:800}h2{font-size:18px}
+button,input,select,textarea{font:inherit;color:inherit}
+button{cursor:pointer;border:1px solid var(--line);background:var(--card);border-radius:10px;padding:8px 14px;font-weight:600}
+button.pri{background:var(--accent);color:var(--on);border-color:transparent}
+button.sm{padding:4px 10px;font-size:13px}
+button.on{background:var(--accent);color:var(--on);border-color:transparent}
+:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+input,select,textarea{width:100%;background:var(--soft);border:1px solid var(--line);border-radius:10px;padding:9px 10px;min-width:0}
+textarea{min-height:74px;resize:vertical}
+label{display:block;font-size:12.5px;font-weight:600;color:var(--mute);margin-bottom:4px}
+.side{position:fixed;inset:0 auto 0 0;width:212px;background:var(--side);color:var(--sideink);display:flex;flex-direction:column;gap:6px;padding:calc(env(safe-area-inset-top,0px) + 20px) 12px calc(env(safe-area-inset-bottom,0px) + 16px) max(12px,env(safe-area-inset-left,0px));z-index:5}
+.brand{font:800 21px var(--fd);color:#fff;padding:0 10px 16px}
+.side nav{display:flex;flex-direction:column;gap:4px}
+.side nav button{display:flex;gap:11px;align-items:center;background:none;border:0;color:inherit;text-align:left;padding:10px 12px}
+.side nav button[aria-current]{background:#ffffff1f;color:#fff}
+.side svg{width:19px;height:19px;flex:none;fill:none;stroke:currentColor;stroke-width:1.9;stroke-linecap:round;stroke-linejoin:round}
+.sync{margin-top:auto;font-size:12px;opacity:.75;padding:0 10px}
+main{margin-left:212px;padding-block:26px 90px;padding-left:max(24px,env(safe-area-inset-left,0px));padding-right:max(24px,env(safe-area-inset-right,0px))}
+.page{max-width:920px;margin:0 auto;display:flex;flex-direction:column;gap:16px}
+.head{display:flex;justify-content:space-between;align-items:end;gap:12px;flex-wrap:wrap}
+.head p{margin:2px 0 0;color:var(--mute)}
+.card{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:18px;min-width:0}
+.row{display:flex;gap:10px;align-items:center;justify-content:space-between;flex-wrap:wrap}
+.tiles{display:grid;grid-template-columns:repeat(3,1fr);gap:12px}
+.tile{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:12px 14px;min-width:0}
+.tile small{color:var(--mute);font-weight:600;display:block}
+.tile b{font:800 clamp(18px,2.6vw,27px) var(--fd);font-variant-numeric:tabular-nums;overflow-wrap:anywhere}
+.tile span{display:block;font-size:12px;color:var(--mute)}
+.w{color:var(--win)}.l{color:var(--loss)}
+.chart{position:relative;margin-top:8px}
+.chart svg{display:block;width:100%;overflow:visible;touch-action:pan-y}
+.chart text{fill:var(--mute);font:11px var(--fb);font-variant-numeric:tabular-nums}
+.tip{position:absolute;pointer-events:none;background:var(--ink);color:var(--bg);border-radius:8px;padding:5px 9px;font-size:12px;white-space:nowrap;top:0;transform:translateX(-50%)}
+.seg{display:flex;gap:4px}
+.big{font:800 38px var(--fd);font-variant-numeric:tabular-nums;line-height:1.15}
+.goal.pos{background:color-mix(in srgb,var(--win) 11%,var(--card))}
+.goal.neg{background:color-mix(in srgb,var(--loss) 11%,var(--card))}
+.track{height:14px;border-radius:8px;background:var(--line);overflow:hidden;margin:10px 0 6px;display:flex}
+.track i{display:block;height:100%}
+.minis{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin-top:12px}
+.mini{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:8px 10px;min-width:0}.mini small{display:block;color:var(--mute)}.mini b{font-size:17px;overflow-wrap:anywhere}
+.scroll{overflow-x:auto}
+table{width:100%;border-collapse:collapse;font-variant-numeric:tabular-nums}
+td,th{text-align:left;padding:7px 8px 7px 0;border-bottom:1px solid var(--line)}th{color:var(--mute);font-size:12.5px}
+.grid{display:grid;grid-template-columns:repeat(3,1fr);gap:12px}
+.full{grid-column:1/-1}
+.day{margin-top:18px}
+.trade{border-top:1px solid var(--line);padding:11px 0}
+.chips{display:flex;flex-wrap:wrap;gap:6px;margin:6px 0}
+.chip{background:var(--soft);border:1px solid var(--line);border-radius:20px;padding:1px 9px;font-size:12px}
+.note{white-space:pre-wrap;overflow-wrap:anywhere;margin:4px 0}
+.note em{display:block;font-style:normal;font-size:12px;color:var(--mute);font-weight:600}
+.empty{text-align:center;color:var(--mute);padding:28px 10px}
+.empty button{margin:10px 4px 0}
+.banner{background:color-mix(in srgb,var(--accent) 14%,var(--card));border-radius:12px;padding:10px 14px}
+.switch{display:flex;gap:10px;align-items:center;font-size:15px;color:var(--ink);cursor:pointer}
+.switch input{width:20px;height:20px;accent-color:var(--accent)}
+.sw{width:34px;height:34px;border-radius:50%;padding:0;border:3px solid var(--card);box-shadow:0 0 0 1px var(--line)}
+.sw[aria-pressed="true"]{box-shadow:0 0 0 3px var(--ink)}
+#toast{position:fixed;left:50%;bottom:calc(84px + env(safe-area-inset-bottom,0px));transform:translateX(-50%);background:var(--ink);color:var(--bg);padding:9px 15px;border-radius:10px;z-index:40;max-width:90vw;width:max-content}
+/* floating room */
+#box{position:fixed;width:218px;z-index:20;background:var(--card);border:1px solid var(--line);border-radius:14px;box-shadow:0 8px 22px -12px #0007;overflow:hidden}
+#grab{display:flex;justify-content:space-between;align-items:center;gap:8px;padding:3px 5px 3px 10px;cursor:grab;touch-action:none;user-select:none}
+#grab:active{cursor:grabbing}
+#grab small{font-size:11.5px;font-weight:600;color:var(--mute);flex:1;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#grab button{padding:0 6px;line-height:18px;border:0;background:none;color:var(--mute)}
+#bubble{margin:0 6px 3px;background:var(--soft);border-radius:9px;padding:3px 8px;height:42px;overflow-y:auto;font-size:11px;line-height:1.35;font-weight:600;display:flex;align-items:safe center;justify-content:center;text-align:center}
+#stage{cursor:pointer;line-height:0}
+#stage svg{width:100%;display:block}
+.ctl{display:flex;gap:4px;align-items:center;padding:5px 6px}
+.ctl select{flex:1;padding:2px 4px;font-size:11.5px;border-radius:7px}
+.ctl input{width:46px;padding:0;accent-color:var(--accent)}
+.ctl button{padding:1px 9px;font-size:12px;border-radius:7px;line-height:20px}
+#box.min #bubble,#box.min #stage{display:none}
+#asks{position:fixed;z-index:21;width:206px;max-height:min(420px,70vh);overflow-y:auto;background:var(--card);border:1px solid var(--line);border-radius:14px;box-shadow:0 14px 34px -12px #0008;padding:8px;display:flex;flex-direction:column;gap:4px}
+#asks b{font-family:var(--fd);padding:2px 6px}
+#asks button{text-align:left;font-size:12px;font-weight:500;padding:3px 8px;border-radius:8px}
+@media (max-width:760px){
+.side{inset:auto 0 0 0;width:auto;flex-direction:row;padding:6px 8px calc(env(safe-area-inset-bottom,0px) + 6px)}
+.brand,.sync{display:none}.side nav{flex-direction:row;flex:1;justify-content:space-around}
+.side nav button{flex-direction:column;gap:2px;font-size:11.5px;padding:4px 10px}
+main{margin-left:0;padding-block:18px 110px;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px))}
+.tiles{grid-template-columns:repeat(2,1fr)}.grid{grid-template-columns:1fr 1fr}.minis{grid-template-columns:1fr 1fr}
+#box{width:196px}.ctl input{display:none}#toast{bottom:calc(90px + env(safe-area-inset-bottom,0px))}}
+
+[hidden]{display:none!important}
+body{margin:0}
+body.out>:not(#auth):not(#toast){display:none!important}
+#auth{min-height:100vh;min-height:100dvh;display:flex;align-items:center;justify-content:center;padding:24px 16px}
+#auth .card{width:100%;max-width:380px;display:flex;flex-direction:column;gap:12px}
+#auth h1{font-size:26px}
+#auth p{margin:0;color:var(--mute)}
+#authMsg{font-weight:600;color:var(--ink)}
+.link{background:none;border:0;padding:2px;color:var(--accent);font-weight:600}
+</style>
+</head>
+<body class="out">
+
+<div id="auth">
+  <form class="card" id="authForm">
+    <h1>MindfulTrader</h1>
+    <p id="authSub">Checking your login…</p>
+    <div id="fEmail" hidden><label for="email">Email</label><input type="email" id="email" autocomplete="email"></div>
+    <div id="fPass" hidden><label for="pass" id="passLabel">Password</label><input type="password" id="pass"></div>
+    <p id="authMsg" role="alert" hidden></p>
+    <button class="pri" id="authBtn" hidden></button>
+    <div class="row"><button type="button" class="link" id="swapBtn" hidden></button><button type="button" class="link" id="forgotBtn" hidden>Forgot password?</button></div>
+  </form>
+</div>
+<aside class="side">
+  <div class="brand">MindfulTrader</div>
+  <nav aria-label="Main">
+    <button data-go="home"><svg viewBox="0 0 24 24"><path d="M3 11l9-8 9 8M5 10v10h5v-6h4v6h5V10"/></svg>Home</button>
+    <button data-go="add"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 8v8M8 12h8"/></svg>Add trade</button>
+    <button data-go="journal"><svg viewBox="0 0 24 24"><path d="M5 3h13v18H5zM9 8h5M9 12h5M5 7H3M5 12H3M5 17H3"/></svg>Journal</button>
+    <button data-go="prefs"><svg viewBox="0 0 24 24"><path d="M4 7h10M18 7h2M4 17h2M10 17h10"/><circle cx="16" cy="7" r="2.3"/><circle cx="8" cy="17" r="2.3"/></svg>Settings</button>
+  </nav>
+  <div class="sync" id="sync"></div>
+</aside>
+
+<main>
+<section class="page" id="p-home">
+  <div class="head"><div><h1 id="hello">Home</h1><p id="today"></p></div><button class="pri" data-go="add">Add a trade</button></div>
+  <div class="banner row" id="demoBar" hidden><span>You are looking at example data. It is not saved.</span><button class="sm" id="demoOff">Remove examples</button></div>
+  <div class="card empty" id="noData" hidden>No trades yet. Your totals, graph and goal fill up once you log one.<br><button class="pri" data-go="add">Add your first trade</button><button id="demoOn">Show example data</button></div>
+  <div class="tiles" id="tiles"></div>
+  <div class="card goal" id="goal"></div>
+  <div class="card"><div class="row"><h2>Running P&amp;L</h2><div class="seg" id="range"><button class="sm" data-r="7">7 days</button><button class="sm" data-r="30">30 days</button><button class="sm on" data-r="0">All</button></div></div><div class="chart" id="eq"></div></div>
+  <div class="card"><h2>Profit and loss by day</h2><div class="chart" id="bars"></div></div>
+  <div class="card"><h2>Which feeling costs me?</h2><div class="scroll" id="feel"></div></div>
+</section>
+
+<section class="page" id="p-add" hidden>
+  <div class="head"><div><h1 id="formTitle">Add trade</h1><p>Write the trade and what was going on in your head.</p></div></div>
+  <form class="card" id="form" autocomplete="off">
+    <div class="grid">
+      <div><label for="date">Date</label><input type="date" id="date" required></div>
+      <div><label for="inst">Instrument</label><input id="inst" placeholder="Nifty, Gold, BTC"></div>
+      <div><label for="dir">Direction</label><select id="dir"><option value="1">Buy / Long</option><option value="-1">Sell / Short</option></select></div>
+      <div><label for="qty">Quantity</label><input type="number" id="qty" step="any" value="1"></div>
+      <div><label for="entry">Entry price</label><input type="number" id="entry" step="any"></div>
+      <div><label for="exit">Exit price</label><input type="number" id="exit" step="any"></div>
+      <div><label for="sl">Stop loss</label><input type="number" id="sl" step="any"></div>
+      <div><label for="pnl">P&amp;L (blank = auto)</label><input type="number" id="pnl" step="any"></div>
+      <div><label for="setup">Setup</label><input id="setup" placeholder="Breakout retest"></div>
+      <div><label for="eb">Feeling before</label><select id="eb"></select></div>
+      <div><label for="ea">Feeling after</label><select id="ea"></select></div>
+      <div><label for="plan">Followed my plan?</label><select id="plan"><option value="yes">Yes</option><option value="partly">Partly</option><option value="no">No</option></select></div>
+      <div><label for="disc">Discipline (1 to 5)</label><select id="disc"><option>5</option><option>4</option><option selected>3</option><option>2</option><option>1</option></select></div>
+      <div class="full"><label for="why">Why did I take this trade?</label><textarea id="why" placeholder="FOMO, confidence, revenge, a clean setup…"></textarea></div>
+      <div class="full"><label for="les">Mistake or lesson</label><textarea id="les" placeholder="What will I do differently next time?"></textarea></div>
+      <div class="full row"><span id="preview" style="font-weight:700"></span><span><button type="button" id="cancel" hidden>Cancel</button> <button class="pri" id="saveBtn">Save trade</button></span></div>
+    </div>
+  </form>
+</section>
+
+<section class="page" id="p-journal" hidden>
+  <div class="head"><div><h1>Journal</h1><p>Your daily notes and every trade, day by day.</p></div><button class="pri" data-go="add">Add a trade</button></div>
+  <form class="card" id="noteForm">
+    <div class="row"><h2>Daily note</h2><input type="date" id="ndate" aria-label="Note date" style="width:auto"></div>
+    <textarea id="ntext" aria-label="Daily note" style="margin:10px 0" placeholder="Market mood, my mood, plan for tomorrow"></textarea>
+    <button class="pri">Save note</button>
+  </form>
+  <div class="card"><div class="row"><h2>History</h2><div class="row"><input id="find" placeholder="Search instrument or setup" aria-label="Search" style="width:210px"><select id="only" aria-label="Filter" style="width:auto"><option value="">All trades</option><option value="w">Wins</option><option value="l">Losses</option></select></div></div><div id="list"></div></div>
+</section>
+
+<section class="page" id="p-prefs" hidden>
+  <div class="head"><div><h1>Settings</h1></div></div>
+  <div class="card"><h2>Music room</h2>
+    <p><label class="switch"><input type="checkbox" id="sRoom">Show the floating music box on every tab</label></p>
+    <p style="color:var(--mute);margin-top:0">Drag its top bar to move it. Hover over the room (tap on a phone) to ask about your numbers.</p>
+    <label for="sPrev">Preview an activity</label><select id="sPrev"></select>
+    <p><button class="sm" id="sHome">Move box back to the corner</button></p>
+  </div>
+  <div class="card"><h2 style="margin-bottom:10px">Profile and goal</h2><div class="grid">
+    <div><label for="sName">Your name</label><input id="sName" maxlength="30"></div>
+    <div><label for="sTg">Monthly profit goal</label><input type="number" id="sTg" min="0" step="any"></div>
+    <div><label for="sCur">Currency symbol</label><input id="sCur" maxlength="3"></div></div></div>
+  <div class="card"><h2 style="margin-bottom:10px">Look</h2><div class="row" style="justify-content:flex-start;gap:24px">
+    <div class="seg" id="themes"><button class="sm" data-th="auto">Auto</button><button class="sm" data-th="light">Light</button><button class="sm" data-th="dark">Dark</button></div>
+    <div class="seg" id="accents" style="gap:10px"></div></div></div>
+  <div class="card"><h2>Account</h2><p id="who_email" style="color:var(--mute)"></p><button id="logout">Log out</button></div>
+  <div class="card"><h2>Your data</h2><p style="color:var(--mute)">CSV files from your old MindfulTrader import here too.</p>
+    <button id="exp">Export CSV</button> <button id="imp">Import CSV</button><input type="file" id="file" accept=".csv,text/csv" hidden>
+    <textarea id="csvOut" aria-label="CSV text to copy" hidden style="margin-top:10px"></textarea></div>
+</section>
+</main>
+
+<div id="box" hidden>
+  <div id="grab" tabindex="0" aria-label="Move music box with arrow keys"><small id="doing"></small><button id="mini" aria-label="Minimise">–</button><button id="shut" aria-label="Turn off music box">×</button></div>
+  <div id="bubble" aria-live="polite"></div>
+  <div id="stage" tabindex="0" aria-label="Room. Press to ask about your trading numbers."><svg id="room" viewBox="0 6 320 174" role="img"><g id="bg"></g><g id="who"></g><g id="front"></g></svg></div>
+  <div class="ctl"><button class="pri" id="mPlay" aria-label="Play or stop">▶</button><select id="mTrack" aria-label="Track"></select><button id="mNext" aria-label="Next track">›</button><input type="range" id="mVol" min="0" max="100" aria-label="Volume"></div>
+</div>
+<div id="asks" hidden><b>Ask me</b></div>
+<div id="toast" role="status" hidden></div>
+
+<!-- 1. Paste your two Supabase values here -->
+<script>
+const SUPABASE_URL="https://qqosxatiixjcemqtbnyo.supabase.co";
+const SUPABASE_KEY="sb_publishable_JDUcFq6QuXpwZacfLRZW8g_95Yf-Ur_"; /* publishable or anon key. Never the secret or service_role key. */
+</script>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.119.2/dist/umd/supabase.js"></script>
+<script>
+const $=id=>document.getElementById(id),$$=s=>[...document.querySelectorAll(s)];
+const EMO=["Calm","Confident","Excited","Anxious","FOMO","Greedy","Fearful","Angry / revenge","Bored","Tired"];
+const day=(d=new Date())=>d.toLocaleDateString("en-CA");
+const esc=s=>String(s??"").replace(/[&<>"']/g,c=>"&#"+c.charCodeAt(0)+";");
+const DEF={name:"",cur:"₹",target:25000,theme:"auto",accent:"indigo",room:false,x:1,y:1,min:false,vol:45,trk:0};
+let S={...DEF},trades=[],notes={},demo=false,col=null,editing=null,range=0,month=day().slice(0,7),preview="";
+function cache(){}
+let realBackup={t:[],n:{}};
+let tt;function toast(m){const t=$("toast");t.textContent=m;t.hidden=false;clearTimeout(tt);tt=setTimeout(()=>t.hidden=true,3500)}
+const num=n=>Math.abs(Math.round(n*100)/100).toLocaleString("en-IN");
+const money=n=>(n>0.004?"+":n<-0.004?"−":"")+S.cur+num(n);
+const cls=n=>n>0?"w":n<0?"l":"";
+const pl=(n,w="trade")=>n+" "+w+(n===1?"":"s");
+const sum=a=>a.reduce((s,t)=>s+t.pnl,0);
+const sorted=()=>[...trades].sort((a,b)=>a.date.localeCompare(b.date)||a.ts-b.ts);
+function stats(list){
+  const w=list.filter(t=>t.pnl>0),l=list.filter(t=>t.pnl<0),gp=sum(w),gl=sum(l),n=list.length;
+  return{n,w:w.length,l:l.length,gp,gl,net:gp+gl,rate:n?Math.round(w.length/n*100):0,pf:gl?gp/-gl:null,
+    best:n?Math.max(...list.map(t=>t.pnl)):0,worst:n?Math.min(...list.map(t=>t.pnl)):0,aw:w.length?gp/w.length:0,al:l.length?gl/l.length:0,
+    plan:n?Math.round(list.filter(t=>t.plan==="yes").length/n*100):0}
+}
+function feelings(){const by={};trades.forEach(t=>{const v=by[t.eb]||(by[t.eb]={k:t.eb,n:0,w:0,p:0});v.n++;v.p+=t.pnl;if(t.pnl>0)v.w++});return Object.values(by).sort((a,b)=>a.p-b.p)}
+function weekdaysLeft(){const d=new Date();let n=0;const m=d.getMonth();while(d.getMonth()===m){if(d.getDay()%6)n++;d.setDate(d.getDate()+1)}return n}
+
+/* ---------- storage ---------- */
+const PREFKEYS=Object.keys(DEF);
+function put(id,data){if(demo)return;cache();if(col)col.doc(id).set(data).catch(()=>toast("Not saved. Check your connection, then save it again."))}
+function drop(id){if(demo)return;cache();if(col)col.doc(id).delete().catch(()=>toast("Couldn't delete. Try again."))}
+let pt;function savePrefs(){const d=demo;cache();clearTimeout(pt);pt=setTimeout(()=>{cache();if(col){const o={type:"prefs"};PREFKEYS.forEach(k=>o[k]=S[k]);col.doc("prefs").set(o).catch(()=>{})}},700)}
+
+/* ---------- charts ---------- */
+function niceTicks(a,b){const r=(b-a)||1,m=10**Math.floor(Math.log10(r/3)),s=[1,2,5,10].map(x=>x*m).find(x=>r/x<=4)||10*m,o=[];for(let v=Math.floor(a/s)*s;v<=b+s*.999;v+=s)o.push(v);return o}
+const short=v=>(v<0?"−":"")+S.cur+new Intl.NumberFormat("en-IN",{notation:"compact",maximumFractionDigits:1}).format(Math.abs(v));
+const nice=d=>new Date(d+"T00:00").toLocaleDateString("en-IN",{day:"numeric",month:"short"});
+function chart(el,pts,kind){
+  el.innerHTML="";
+  if(!pts.length){el.innerHTML='<div class="empty">No trades in this period.</div>';return}
+  const W=Math.max(260,el.clientWidth||600),H=kind==="bar"?170:230,L=52,R=10,T=14,B=22;
+  const vs=pts.map(p=>p.v),ticks=niceTicks(Math.min(0,...vs),Math.max(0,...vs)),lo=ticks[0],hi=ticks[ticks.length-1];
+  const step=(W-L-R)/(kind==="bar"?pts.length:Math.max(1,pts.length-1));
+  const X=i=>kind==="bar"?L+step*(i+.5):pts.length<2?W-R:L+step*i,Y=v=>T+(hi-v)/((hi-lo)||1)*(H-T-B);
+  let s=ticks.map(v=>`<line x1="${L}" x2="${W-R}" y1="${Y(v)}" y2="${Y(v)}" stroke="var(--line)" ${v===0?'stroke-width="2"':''}/><text x="${L-7}" y="${Y(v)+4}" text-anchor="end">${esc(short(v))}</text>`).join("");
+  if(kind==="bar"){const bw=Math.max(2,Math.min(26,step-3));
+    pts.forEach((p,i)=>{const a=Y(Math.max(0,p.v)),h=Math.max(1,Math.abs(Y(p.v)-Y(0))),r=Math.min(4,bw/2,h),x=X(i)-bw/2,b=a+h;
+      s+=p.v>=0?`<path fill="var(--win)" d="M${x} ${b}V${a+r}q0 ${-r} ${r} ${-r}h${bw-2*r}q${r} 0 ${r} ${r}V${b}z"/>`:`<path fill="var(--loss)" d="M${x} ${a}V${b-r}q0 ${r} ${r} ${r}h${bw-2*r}q${r} 0 ${r} ${-r}V${a}z"/>`})}
+  else{const line=pts.map((p,i)=>X(i)+","+Y(p.v)).join(" ");
+    s+=`<polygon points="${X(0)},${Y(0)} ${line} ${X(pts.length-1)},${Y(0)}" fill="var(--accent)" opacity=".13"/><polyline points="${line}" fill="none" stroke="var(--accent)" stroke-width="2" stroke-linejoin="round"/><circle cx="${X(pts.length-1)}" cy="${Y(vs[vs.length-1])}" r="4.5" fill="var(--accent)" stroke="var(--card)" stroke-width="2"/>`}
+  const dated=pts.filter(p=>p.d);
+  if(dated.length)s+=`<text x="${L}" y="${H-4}">${nice(dated[0].d)}</text>`+(dated.length>1?`<text x="${W-R}" y="${H-4}" text-anchor="end">${nice(dated[dated.length-1].d)}</text>`:"");
+  el.innerHTML=`<svg viewBox="0 0 ${W} ${H}" height="${H}" role="img" aria-label="${kind==="bar"?"Daily profit and loss":"Running profit and loss"}">${s}<line id="x" y1="${T}" y2="${H-B}" stroke="var(--mute)" stroke-dasharray="3 3" visibility="hidden"/></svg><div class="tip" hidden></div>`;
+  const svg=el.firstChild,tip=el.lastChild,x=svg.querySelector("#x");
+  svg.onpointermove=svg.onpointerdown=e=>{const r=svg.getBoundingClientRect(),mx=(e.clientX-r.left)*W/r.width;
+    let i=0;pts.forEach((p,j)=>{if(Math.abs(X(j)-mx)<Math.abs(X(i)-mx))i=j});const p=pts[i];
+    x.setAttribute("x1",X(i));x.setAttribute("x2",X(i));x.setAttribute("visibility","visible");
+    tip.hidden=false;tip.textContent=(p.d?nice(p.d):"Start")+" · "+money(p.v);
+    tip.style.left=Math.max(60,Math.min(r.width-60,X(i)*r.width/W))+"px"};
+  svg.onpointerleave=()=>{tip.hidden=true;x.setAttribute("visibility","hidden")};
+}
+function daily(list){const m={};list.forEach(t=>m[t.date]=(m[t.date]||0)+t.pnl);return Object.keys(m).sort().map(d=>({d,v:m[d]}))}
+function drawCharts(){
+  let days=daily(trades),base=0;
+  if(range){const c=new Date();c.setDate(c.getDate()-range+1);const k=day(c);days=days.filter(p=>p.d>=k)}
+  let run=base;const cum=days.map(p=>({d:p.d,v:run+=p.v}));
+  chart($("eq"),cum.length?[{d:"",v:0},...cum]:[],"line");
+  chart($("bars"),days,"bar");
+}
+
+/* ---------- home ---------- */
+const tile=(a,b,c,k="")=>`<div class="tile"><small>${a}</small><b class="${k}">${esc(b)}</b><span>${esc(c)}</span></div>`;
+function renderHome(){
+  const h=new Date().getHours();
+  $("hello").textContent=(h<12?"Good morning":h<17?"Good afternoon":"Good evening")+(S.name?", "+S.name:"");
+  $("today").textContent=new Date().toLocaleDateString("en-IN",{weekday:"long",day:"numeric",month:"long"});
+  $("demoBar").hidden=!demo;$("noData").hidden=!!trades.length;
+  const a=stats(trades),td=stats(trades.filter(t=>t.date===day()));
+  $("tiles").innerHTML=
+    tile("Net P&amp;L",money(a.net),pl(a.n)+" in total",cls(a.net))+
+    tile("Total profit",money(a.gp),pl(a.w,"winning trade"),a.gp?"w":"")+
+    tile("Total loss",money(a.gl),pl(a.l,"losing trade"),a.gl?"l":"")+
+    tile("Today",money(td.net),pl(td.n)+" today",cls(td.net))+
+    tile("Win rate",a.n?a.rate+"%":"–",a.pf==null?"Profit factor –":"Profit factor "+a.pf.toFixed(2))+
+    tile("Plan followed",a.n?a.plan+"%":"–","of all trades");
+  renderGoal();drawCharts();
+  const f=feelings();
+  $("feel").innerHTML=f.length?"<table><tr><th>Feeling before</th><th>Trades</th><th>Win rate</th><th>P&amp;L</th></tr>"+f.map(v=>`<tr><td>${esc(v.k)}</td><td>${v.n}</td><td>${Math.round(v.w/v.n*100)}%</td><td class="${cls(v.p)}"><b>${esc(money(v.p))}</b></td></tr>`).join("")+"</table>":'<div class="empty">Log trades with your feeling and the pattern shows here.</div>';
+}
+function renderGoal(){
+  const g=$("goal"),m=trades.filter(t=>t.date.slice(0,7)===month),a=stats(m),tg=S.target||0,[y,mo]=month.split("-").map(Number);
+  const pct=tg?Math.max(0,a.net/tg*100):0,left=tg-a.net,now=month===day().slice(0,7),wd=weekdaysLeft();
+  const msg=!tg?"Set a monthly goal in Settings.":a.net>=tg?"Goal reached. Protect what you made.":money(left).replace("+","")+" to go"+(now&&wd?" · about "+S.cur+num(Math.ceil(left/wd))+" a day over "+wd+" weekdays":"");
+  g.className="card goal "+(a.net>0?"pos":a.net<0?"neg":"");
+  g.innerHTML=`<div class="row"><button class="sm" id="mp" aria-label="Previous month">‹</button><h2>${new Date(y,mo-1).toLocaleDateString("en-IN",{month:"long",year:"numeric"})}</h2><button class="sm" id="mn" aria-label="Next month">›</button></div>
+  <div class="row" style="margin-top:10px;align-items:end"><div class="big ${cls(a.net)}">${esc(money(a.net))}</div><div><small style="color:var(--mute)">Monthly goal</small><br><b>${esc(S.cur+num(tg))}</b></div></div>
+  <div class="track" role="progressbar" aria-valuenow="${Math.round(pct)}" aria-valuemin="0" aria-valuemax="100"><i style="width:${Math.min(100,pct)}%;background:var(--accent)"></i></div>
+  <div class="row"><b>${Math.round(pct)}% reached</b><span>${esc(msg)}</span></div>
+  <div class="minis">${[["Wins",a.w,"w"],["Losses",a.l,"l"],["Strike rate",a.n?a.rate+"%":"–",""],["Trades",a.n,""],["Best",money(a.best),cls(a.best)],["Worst",money(a.worst),cls(a.worst)],["Average win",money(a.aw),cls(a.aw)],["Average loss",money(a.al),cls(a.al)]].map(x=>`<div class="mini"><small>${x[0]}</small><b class="${x[2]}">${esc(x[1])}</b></div>`).join("")}</div>`;
+  const shift=d=>{const x=new Date(y,mo-1+d,1);month=day(x).slice(0,7);renderGoal()};
+  $("mp").onclick=()=>shift(-1);$("mn").onclick=()=>shift(1);
+}
+
+/* ---------- journal ---------- */
+const F=["date","inst","dir","qty","entry","exit","sl","pnl","setup","eb","ea","plan","disc","why","les"];
+const val=id=>$(id).value===""?null:parseFloat($(id).value);
+function calc(){const p=val("pnl");if(p!=null)return p;const a=val("entry"),b=val("exit");return a!=null&&b!=null?(b-a)*(val("qty")||1)*+$("dir").value:null}
+function showPreview(){const p=calc(),a=val("entry"),s=val("sl"),q=val("qty")||1,el=$("preview");
+  if(p==null){el.textContent="";return}
+  const risk=a!=null&&s!=null?Math.abs(a-s)*q:0;el.textContent="P&L "+money(p)+(risk?" · "+(p/risk).toFixed(2)+"R":"");el.className=cls(p)}
+function resetForm(){editing=null;["inst","entry","exit","sl","pnl","setup","why","les"].forEach(i=>$(i).value="");$("formTitle").textContent="Add trade";$("saveBtn").textContent="Save trade";$("cancel").hidden=true;$("date").value=day();showPreview()}
+function leaveDemo(){if(!demo)return;demo=false;trades=realBackup.t;notes=realBackup.n}
+$("form").oninput=showPreview;
+$("cancel").onclick=()=>{resetForm();go("journal")};
+$("form").onsubmit=e=>{e.preventDefault();
+  const p=calc();if(p==null){toast("Add entry and exit prices, or type the P&L.");return}
+  const old=editing;if(demo&&!old)leaveDemo();
+  const ts=old?old.ts:Date.now(),t={type:"trade",id:old?old.id:"t"+ts,ts,date:$("date").value,inst:$("inst").value.trim(),dir:+$("dir").value,qty:val("qty")||1,entry:val("entry"),exit:val("exit"),sl:val("sl"),pnl:Math.round(p*100)/100,setup:$("setup").value.trim(),eb:$("eb").value,ea:$("ea").value,plan:$("plan").value,disc:$("disc").value,why:$("why").value.trim(),les:$("les").value.trim()};
+  trades=trades.filter(x=>x.id!==t.id).concat(t);put(t.id,t);resetForm();render();if(old)go("journal");toast(old?"Trade updated":"Trade saved")};
+function edit(t){editing=t;F.forEach(k=>$(k).value=t[k]??"");if(t.entry!=null&&t.exit!=null&&Math.abs((t.exit-t.entry)*t.qty*t.dir-t.pnl)<.01)$("pnl").value="";
+  $("formTitle").textContent="Edit trade";$("saveBtn").textContent="Update trade";$("cancel").hidden=false;showPreview();go("add")}
+function loadNote(){$("ntext").value=notes[$("ndate").value]?.text||""}
+$("ndate").onchange=loadNote;
+$("noteForm").onsubmit=e=>{e.preventDefault();leaveDemo();const d=$("ndate").value,text=$("ntext").value.trim();if(!d)return;
+  if(text){notes[d]={type:"note",id:"note-"+d,date:d,text};put("note-"+d,notes[d])}else{delete notes[d];drop("note-"+d)}
+  render();toast(text?"Note saved":"Note removed")};
+function renderList(){
+  const q=$("find").value.toLowerCase(),o=$("only").value,L=$("list");L.textContent="";
+  const list=sorted().reverse().filter(t=>(!q||(t.inst+" "+t.setup).toLowerCase().includes(q))&&(!o||(o==="w"?t.pnl>0:t.pnl<0)));
+  const days=[...new Set(list.map(t=>t.date).concat(q||o?[]:Object.keys(notes)))].sort().reverse();
+  if(!days.length){L.innerHTML=`<div class="empty">${trades.length?"Nothing matches.":"Your trades and notes will appear here, grouped by day."}</div>`;return}
+  days.forEach(d=>{
+    const items=list.filter(t=>t.date===d),box=document.createElement("div");box.className="day";
+    box.innerHTML=`<div class="row"><h3>${esc(new Date(d+"T00:00").toLocaleDateString("en-IN",{weekday:"short",day:"numeric",month:"short",year:"numeric"}))}</h3><b class="${cls(sum(items))}">${items.length?esc(money(sum(items))):""}</b></div>`+(notes[d]?`<div class="banner note"><em>Daily note</em>${esc(notes[d].text)}</div>`:"");
+    items.forEach(t=>{const e=document.createElement("div");e.className="trade";
+      e.innerHTML=`<div class="row"><b>${esc(t.inst||"Trade")} · ${t.dir>0?"Buy":"Sell"}</b><b class="${cls(t.pnl)}">${esc(money(t.pnl))}</b></div><div class="chips">${[t.setup,"Before: "+t.eb,"After: "+t.ea,"Plan: "+t.plan,"Discipline "+t.disc+"/5",t.entry!=null?"Entry "+t.entry:"",t.exit!=null?"Exit "+t.exit:"",t.sl!=null?"SL "+t.sl:""].filter(Boolean).map(x=>`<span class="chip">${esc(x)}</span>`).join("")}</div>${t.why?`<div class="note"><em>Why I took it</em>${esc(t.why)}</div>`:""}${t.les?`<div class="note"><em>Lesson</em>${esc(t.les)}</div>`:""}<button class="sm">Edit</button> <button class="sm">Delete</button>`;
+      const [b1,b2]=e.querySelectorAll("button");b1.onclick=()=>edit(t);
+      b2.onclick=()=>{if(b2.dataset.sure){trades=trades.filter(x=>x.id!==t.id);drop(t.id);if(editing?.id===t.id)resetForm();render()}else{b2.dataset.sure=1;b2.textContent="Tap again to delete";b2.classList.add("l");setTimeout(()=>{delete b2.dataset.sure;b2.textContent="Delete";b2.classList.remove("l")},3000)}};
+      box.appendChild(e)});
+    L.appendChild(box)});
+}
+$("find").oninput=$("only").onchange=renderList;
+
+/* ---------- examples ---------- */
+$("demoOn").onclick=()=>{realBackup={t:trades,n:notes};demo=true;notes={};trades=[];
+  const P=[900,-450,1200,650,-700,1500,-300,800,2100,-950,400,1100,-500,1700,600,-800,1300,950];
+  P.forEach((p,i)=>{const d=new Date();d.setDate(d.getDate()-(P.length-1-i));trades.push({type:"trade",id:"d"+i,ts:i,date:day(d),inst:["Nifty","Bank Nifty","Gold"][i%3],dir:i%4?1:-1,qty:1,entry:null,exit:null,sl:null,pnl:p,setup:"Breakout retest",eb:p>0?["Calm","Confident"][i%2]:["FOMO","Anxious","Angry / revenge"][i%3],ea:"Calm",plan:p>0?"yes":"no",disc:p>0?"4":"2",why:"",les:""})});render()};
+$("demoOff").onclick=()=>{leaveDemo();render()};
+
+/* ---------- CSV ---------- */
+const csvq=v=>{v=String(v??"");return/[",\n\r]/.test(v)?'"'+v.replace(/"/g,'""')+'"':v};
+let downloads=null;
+$("exp").onclick=async()=>{if(!trades.length){toast("Add trades first, then export.");return}
+  const csv=[F.join(",")].concat(sorted().map(t=>F.map(c=>csvq(t[c])).join(","))).join("\n");
+  if(downloads){try{await downloads.save({filename:"mindfultrader-"+day()+".csv",data:csv});return}catch(e){}}
+  const o=$("csvOut");o.hidden=false;o.value=csv;o.select();toast("Copy the text below and save it as a .csv file.")};
+function parseCSV(s){const rows=[];let r=[],f="",q=false;
+  for(let i=0;i<s.length;i++){const c=s[i];
+    if(q){if(c=='"'){if(s[i+1]=='"'){f+='"';i++}else q=false}else f+=c}
+    else if(c=='"')q=true;else if(c==","){r.push(f);f=""}
+    else if(c=="\n"||c=="\r"){if(c=="\r"&&s[i+1]=="\n")i++;r.push(f);f="";if(r.some(x=>x!==""))rows.push(r);r=[]}
+    else f+=c}
+  r.push(f);if(r.some(x=>x!==""))rows.push(r);return rows}
+const ALIAS={date:["date","time","trade date","datetime"],inst:["inst","instrument","symbol","scrip","name"],dir:["dir","direction","side","type","trade type","buy/sell"],qty:["qty","quantity","size","volume","lots"],entry:["entry","entry price","buy price","open price","price"],exit:["exit","exit price","sell price","close price"],sl:["sl","stop loss","stoploss"],pnl:["pnl","p&l","profit","net pnl","realized p&l","realised p&l","net profit"],setup:["setup","strategy"],eb:["eb"],ea:["ea"],plan:["plan"],disc:["disc"],why:["why","notes","note","comment"],les:["les","lesson"]};
+$("imp").onclick=()=>$("file").click();
+$("file").onchange=async e=>{const file=e.target.files[0];e.target.value="";if(!file)return;
+  const rows=parseCSV((await file.text()).replace(/^﻿/,""));if(rows.length<2){toast("That CSV is empty.");return}
+  const head=rows[0].map(h=>h.trim().toLowerCase()),ix={};for(const k in ALIAS){const i=head.findIndex(h=>ALIAS[k].includes(h));if(i>=0)ix[k]=i}
+  if(ix.pnl==null&&(ix.entry==null||ix.exit==null)){toast("The CSV needs a P&L column, or Entry and Exit.");return}
+  leaveDemo();const n=v=>{const x=parseFloat(String(v).replace(/[^0-9.\-]/g,""));return isNaN(x)?null:x},g=(r,k)=>ix[k]==null?"":(r[ix[k]]||"").trim();
+  const key=t=>[t.date,t.inst,t.entry,t.exit,t.pnl].join("|"),have=new Set(trades.map(key));let added=0,skipped=0;
+  rows.slice(1).forEach((r,i)=>{const ds=g(r,"date");let date=/^\d{4}-\d{2}-\d{2}/.test(ds)?ds.slice(0,10):null;
+    if(!date){const m=ds.match(/^(\d{1,2})[\/\-](\d{1,2})[\/\-](\d{4})/);if(m)date=m[3]+"-"+m[2].padStart(2,"0")+"-"+m[1].padStart(2,"0");else if(!isNaN(new Date(ds)))date=day(new Date(ds))}
+    const dir=/sell|short|-1/.test(g(r,"dir").toLowerCase())?-1:1,qty=n(g(r,"qty"))||1,entry=n(g(r,"entry")),exit=n(g(r,"exit"));
+    let p=n(g(r,"pnl"));if(p==null&&entry!=null&&exit!=null)p=(exit-entry)*qty*dir;
+    if(p==null||!date||isNaN(new Date(date))){skipped++;return}
+    const ts=Date.now()+i,pick=(k,list,d)=>list.includes(g(r,k))?g(r,k):d;
+    const t={type:"trade",id:"t"+ts,ts,date,inst:g(r,"inst"),dir,qty,entry,exit,sl:n(g(r,"sl")),pnl:Math.round(p*100)/100,setup:g(r,"setup"),eb:pick("eb",EMO,"Calm"),ea:pick("ea",EMO,"Calm"),plan:pick("plan",["yes","partly","no"],"yes"),disc:pick("disc",["1","2","3","4","5"],"3"),why:g(r,"why"),les:g(r,"les")};
+    if(have.has(key(t))){skipped++;return}have.add(key(t));trades.push(t);put(t.id,t);added++});
+  render();toast(added+" trades imported"+(skipped?", "+skipped+" rows skipped (duplicate or unreadable)":""))};
+/* ---------- the room ---------- */
+const ACT=[ /* start minute, id, label */
+ [0,"sleep","Sleeping"],[330,"stretch","Waking up and stretching"],[375,"exercise","Morning exercise"],[420,"wave","Waving good morning"],
+ [450,"coffee","Drinking coffee"],[510,"news","Reading market news"],[555,"charts","Watching the charts"],[780,"lunch","Having lunch"],
+ [825,"laptop","Working on the laptop"],[960,"water","Watering the plant"],[990,"journal","Writing the journal"],[1050,"meditate","Meditating"],
+ [1140,"dinner","Having dinner"],[1230,"book","Reading in bed"],[1350,"sleep","Sleeping"]];
+const hm=m=>String(m/60|0).padStart(2,"0")+":"+String(m%60).padStart(2,"0");
+function current(){const d=new Date(),m=d.getHours()*60+d.getMinutes();let a=ACT[0];ACT.forEach(x=>{if(m>=x[0])a=x});return a}
+const actNow=()=>preview?ACT.find(a=>a[1]===preview):current();
+const PREVH={sleep:1,stretch:6,exercise:7,wave:7,coffee:8,news:9,charts:11,lunch:13,laptop:15,water:16,journal:17,meditate:18,dinner:20,book:21};
+let actId="",skyKey="",night=false,waveUntil=0;
+const ln=(pts,w=4,c="var(--p)")=>`<polyline points="${pts.map(p=>p.join(",")).join(" ")}" fill="none" stroke="${c}" stroke-width="${w}" stroke-linecap="round" stroke-linejoin="round"/>`;
+const rc=(x,y,w,h,f,r=0)=>`<rect x="${x}" y="${y}" width="${w}" height="${h}" rx="${r}" fill="${f}"/>`;
+const ci=(x,y,r,f)=>`<circle cx="${x}" cy="${y}" r="${r}" fill="${f}"/>`;
+const tx=(x,y,s,t,f="var(--p)",o=1)=>`<text x="${x}" y="${y}" font-size="${s}" font-weight="800" fill="${f}" opacity="${o}" style="font-family:var(--fd)">${t}</text>`;
+function background(hour){
+  const sky=hour<5||hour>=20?["#151b45","#2b3270"]:hour<8?["#f6a57c","#ffd9a0"]:hour<17?["#7cc4ee","#c9e9fa"]:["#6b5aa8","#f39a6b"];
+  night=hour<6||hour>=19;const lamp=hour<7||hour>=18;
+  const wall=night?"#3b3f6b":"#f6e6cf",floor=night?"#4a3550":"#c99a6b",wood=night?"#7a5270":"#9a6440";
+  $("room").style.setProperty("--p",night?"#f4f2ff":"#232849");
+  let s=rc(0,0,320,180,wall)+rc(0,162,320,18,floor)+rc(0,162,320,2,"#0002");
+  s+=`<linearGradient id="sky" x1="0" y1="0" x2="0" y2="1"><stop stop-color="${sky[0]}"/><stop offset="1" stop-color="${sky[1]}"/></linearGradient>`;
+  s+=rc(112,14,80,56,wood,5)+rc(116,18,72,48,"url(#sky)",2);
+  if(hour<5||hour>=20)s+=ci(172,32,8,"#fdf3c4")+ci(176,29,7,sky[0])+[[126,28],[140,45],[158,26],[180,54],[130,56]].map(p=>ci(p[0],p[1],1.2,"#fff")).join("");
+  else s+=ci(168,hour<8||hour>=17?54:32,9,"#ffe27a")+ci(132,40,6,"#fff")+ci(140,37,8,"#fff")+ci(148,41,6,"#fff");
+  s+=rc(151,18,2,48,wood)+rc(116,41,72,2,wood);
+  /* wall clock and poster */
+  const d=new Date(),mm=preview?0:d.getMinutes(),a=(hour%12+mm/60)*Math.PI/6,b=mm*Math.PI/30;
+  s+=ci(222,38,15,wood)+ci(222,38,12,"#fff")+ln([[222,38],[222+Math.sin(a)*6,38-Math.cos(a)*6]],2.2,"#232849")+ln([[222,38],[222+Math.sin(b)*9,38-Math.cos(b)*9]],1.4,"#232849");
+  s+=rc(30,30,42,34,wood,3)+rc(33,33,36,28,"#fff8ee",1)+ln([[37,55],[45,48],[52,52],[64,39]],2.4,"#11795a");
+  /* rug, bed */
+  s+=`<ellipse cx="155" cy="170" rx="62" ry="7" fill="${night?"#6a5c9c":"#e58f7b"}" opacity=".75"/>`;
+  s+=rc(6,100,9,66,wood,3)+rc(104,126,7,40,wood,3)+rc(12,138,96,14,wood,3)+rc(14,129,92,11,"#fff",5)+rc(17,121,27,11,"#dfe6ff",5);
+  /* plant on stool */
+  s+=rc(105,140,22,4,wood,2)+ln([[110,143],[108,164]],3,wood)+ln([[122,143],[124,164]],3,wood)+`<path d="M109 128h14l-2 12h-10z" fill="#d1694a"/>`+[[112,120],[120,118],[116,112]].map(p=>ci(p[0],p[1],6,"#3f9d6c")).join("");
+  /* chair, table, lamp */
+  s+=ln([[180,98],[180,164]],5,wood)+ln([[180,136],[205,136]],6,wood)+ln([[203,138],[203,164]],4,wood);
+  s+=rc(211,120,99,6,wood,2)+ln([[232,126],[232,164]],5,wood)+ln([[303,126],[303,164]],5,wood);
+  if(lamp)s+=`<path d="M287 92L262 120h50z" fill="#ffd66b" opacity=".35"/>`;
+  s+=ln([[298,119],[298,100],[290,90]],2.5,"#555a7a")+`<path d="M280 96l8-14 12 9z" fill="#f2a93b"/>`;
+  $("bg").innerHTML=s;
+}
+/* jointed character: fixed limb lengths, elbows and knees solved from hand and foot positions */
+const mix=(a,b,t)=>[a[0]+(b[0]-a[0])*t,a[1]+(b[1]-a[1])*t];
+const ease=x=>x*x*(3-2*x);
+function keys(ms,period,k){const p=(ms%period)/period;for(let i=1;i<k.length;i++)if(p<=k[i][0]){const[a,va]=k[i-1],[b,vb]=k[i];return va+(vb-va)*ease((p-a)/(b-a||1))}return k[k.length-1][1]}
+function ik(s,t,a,b,score){const dx=t[0]-s[0],dy=t[1]-s[1],d=Math.max(Math.abs(a-b)+.1,Math.min(a+b-.1,Math.hypot(dx,dy))),g=Math.atan2(dy,dx),A=Math.acos((a*a+d*d-b*b)/(2*a*d));
+  const c=[g+A,g-A].map(q=>[s[0]+a*Math.cos(q),s[1]+a*Math.sin(q)]);return{mid:score(c[0])>=score(c[1])?c[0]:c[1],end:[s[0]+d*Math.cos(g),s[1]+d*Math.sin(g)]}}
+const SK="#e6aa7e",SK2="#c98f68",SH="#4f7fd1",SH2="#3b62a6",PA="#3d446b",PA2="#2d3252",HAIR="#33221c",SHOE="#23263a";
+const f1=p=>p.map(n=>n.toFixed(1)).join(" ");
+const seg=(a,b,w,c)=>`<path d="M${f1(a)}L${f1(b)}" stroke="${c}" stroke-width="${w}" stroke-linecap="round" fill="none"/>`;
+function head(c,view,eyes,mouth,tilt){
+  const[x,y]=c,d=view,shut=eyes==="shut";
+  const eye=ex=>shut?`<path d="M${ex-1.8} ${y}q1.8 1.6 3.6 0" stroke="#2a1c17" stroke-width="1" fill="none"/>`:`<ellipse cx="${ex}" cy="${y}" rx="1.2" ry="1.6" fill="#2a1c17"/>`;
+  const lips=mx=>mouth==="o"?`<ellipse cx="${mx}" cy="${y+5}" rx="1.7" ry="2" fill="#7a3b34"/>`:`<path d="M${mx-2.2} ${y+4.6}q2.2 ${mouth==="flat"?0:2.2} 4.4 0" stroke="#8a463b" stroke-width="1.1" fill="none" stroke-linecap="round"/>`;
+  let s=ci(x,y,9.5,SK);
+  if(!d)s+=ci(x-9.3,y+1,2,SK)+ci(x+9.3,y+1,2,SK)+`<path d="M${x-10} ${y}Q${x-12} ${y-13} ${x+1} ${y-12}Q${x+12} ${y-11} ${x+10} ${y}Q${x+8} ${y-7} ${x+2} ${y-6}Q${x-6} ${y-4} ${x-10} ${y}Z" fill="${HAIR}"/>`+eye(x-3.5)+eye(x+3.5)+lips(x);
+  else s+=ci(x+d*9,y+1.6,2,SK)+`<path d="M${x+d*9} ${y-4}Q${x+d*3} ${y-14} ${x-d*7} ${y-9}Q${x-d*13} ${y-1} ${x-d*7} ${y+7}Q${x-d*5} ${y} ${x-d*1} ${y-1}Q${x} ${y-7} ${x+d*9} ${y-4}Z" fill="${HAIR}"/>`+ci(x-d*1.5,y+1.5,2.1,SK2)+eye(x+d*4.8)+lips(x+d*5.5);
+  return`<g transform="rotate(${tilt} ${x} ${y+9})">${s}</g>`}
+function person(o){
+  const d=o.view||0,hip=o.hip,sh=o.sh,blink=o.eyes||(performance.now()%4300<130?"shut":"open");
+  const roots=d?[[sh[0]-d*1.5,sh[1]+3],[sh[0],sh[1]+4]]:[[sh[0]-9,sh[1]+3],[sh[0]+9,sh[1]+3]];
+  const hips=d?[[hip[0]-d,hip[1]],[hip[0]+d,hip[1]]]:[[hip[0]-4.5,hip[1]],[hip[0]+4.5,hip[1]]];
+  const arm=i=>{const k=ik(roots[i],o.hands[i],16,15,o.elbow||(d?p=>p[1]-d*p[0]*.6:p=>(i?1:-1)*p[0])),far=d&&!i;
+    return seg(roots[i],k.mid,6.5,far?SH2:SH)+seg(k.mid,k.end,4.6,far?SK2:SK)+seg(roots[i],mix(roots[i],k.mid,.9),6.5,far?SH2:SH)+ci(k.end[0].toFixed(1),k.end[1].toFixed(1),3,far?SK2:SK)};
+  const leg=i=>{const k=ik(hips[i],o.feet[i],22,26,o.knee||(d?p=>d*p[0]-p[1]*.3:p=>(i?1:-1)*p[0])),far=d&&!i,dir=d||(i?1:-1);
+    return seg(hips[i],k.mid,8.5,far?PA2:PA)+seg(k.mid,k.end,7,far?PA2:PA)+seg([k.end[0]-dir,k.end[1]+1],[k.end[0]+dir*(d?6:3),k.end[1]+1],5,SHOE)};
+  const torso=d?seg(sh,hip,13.5,SH):`<path d="M${f1([sh[0]-9,sh[1]+1])}L${f1([sh[0]+9,sh[1]+1])}L${f1([hip[0]+6,hip[1]])}L${f1([hip[0]-6,hip[1]])}Z" fill="${SH}" stroke="${SH}" stroke-width="6" stroke-linejoin="round"/>`+seg([hip[0]-5,hip[1]],[hip[0]+5,hip[1]],8,PA);
+  const neck=seg(sh,mix(sh,o.head,.6),5,SK2),hd=neck+head(o.head,d,blink,o.mouth,o.tilt||0);
+  return d?arm(0)+leg(0)+torso+hd+leg(1)+arm(1):leg(0)+leg(1)+torso+hd+arm(0)+arm(1)}
+
+const SPOT={sleep:92,book:92,stretch:92,exercise:150,wave:150,water:148,meditate:155};
+const spot=id=>SPOT[id]??192;
+let shown="",walk=null;
+function walker(x,d,ms){
+  const ph=x/10,bob=Math.abs(Math.cos(ph))*2,hip=[x,116-bob+2],sh=[x+d*2,86-bob+2];
+  const foot=i=>{const a=ph+i*Math.PI;return[x+d*12*Math.sin(a),162-Math.max(0,Math.cos(a))*7]};
+  const hand=i=>[sh[0]-d*11*Math.sin(ph+i*Math.PI),sh[1]+32];
+  return person({view:d,hip,sh,head:[sh[0]+d,sh[1]-14],hands:[hand(0),hand(1)],feet:[foot(0),foot(1)]})}
+/* seated on the chair, facing the table */
+function sit(o){const l=o.lean||0,b=Math.sin(performance.now()/900)*.5,sh=[196+l,103+b];
+  return person({view:1,hip:[192,132],sh,head:[sh[0]+2+l*.3,sh[1]-14],hands:o.hands,feet:[[213,161],[218,162]],tilt:o.tilt,eyes:o.eyes,mouth:o.mouth})}
+function stand(x,o){const b=Math.sin(performance.now()/900)*.5;return person({view:o.view||0,hip:[x,115],sh:[x,85+b],head:[x,71+b],hands:o.hands,feet:o.feet||[[x-7,162],[x+7,162]],tilt:o.tilt,mouth:o.mouth})}
+const laptop=screen=>rc(236,92,36,26,"#3a3f5c",3)+rc(239,95,30,20,screen,1)+rc(228,117,46,3,"#8b90ab",1);
+function scene(id,ms){
+  const now=performance.now(),slow=(Math.sin(ms/1400)+1)/2,fast=(Math.sin(ms/140)+1)/2;
+  let body="",props="",front="";
+  if(now<waveUntil&&!["sleep","book"].includes(id))id="wave";
+  if(id!==shown){const from=walk?walk.x:spot(shown),to=spot(id);walk=shown&&!calm.matches&&Math.abs(to-from)>8?{from,to,x:from,t0:now,dur:Math.abs(to-from)*24}:null;shown=id}
+  if(walk){const p=(now-walk.t0)/walk.dur;if(p<1){walk.x=walk.from+(walk.to-walk.from)*p;$("who").innerHTML=walker(walk.x,Math.sign(walk.to-walk.from),ms);$("front").innerHTML="";return}walk=null}
+  const tap=(n)=>Math.max(0,Math.sin(ms/n))*2.2;
+  if(id==="sleep"){const y=Math.sin(ms/900)*1.3+1;
+    body=seg([40,124],[72,126],13,SH)+seg([72,126],[100,127],9,PA)+head([29,117],1,"shut","flat",-72);
+    front=`<path d="M44 ${120-y}Q62 ${111-y*2} 82 ${118-y}T108 122V137H44Z" fill="#6f7bd6"/>`+seg([46,121-y],[45,135],6,"#9aa4ee");
+    const k=(ms/3000)%1;props=[0,.33,.66].map(o=>{const q=(k+o)%1;return tx(42+q*30,102-q*46,8+q*8,"z","var(--p)",(1-q)*.8)}).join("")}
+  else if(id==="book"){const turn=keys(ms,7000,[[0,0],[.85,0],[.92,1],[1,0]]);
+    body=person({view:1,hip:[40,126],sh:[31,99],head:[33,85],tilt:7,mouth:"smile",hands:[[53,110],[56-turn*7,111-turn*5]],feet:[[82,128],[86,129]],knee:p=>-p[1]});
+    front=`<path d="M44 124Q64 108 82 120T108 124V139H44Z" fill="#6f7bd6"/><path d="M49 100l10 4 10-4v14l-10 4-10-4z" fill="#fff" stroke="#c23a48" stroke-width="2" stroke-linejoin="round"/>`+seg([59,104],[59,117],1,"#c23a48")}
+  else if(id==="stretch"){const u=keys(ms,7000,[[0,0],[.1,0],[.4,1],[.65,1],[.9,0],[1,0]]);
+    body=person({view:1,hip:[94,128],sh:[95-u*3,98-u*2],head:[97-u*6,84-u*2],tilt:-u*14,eyes:u>.3?"shut":"",mouth:u>.6?"o":"smile",hands:[mix([110,124],[84,68],u),mix([114,125],[112,68],u)],feet:[[112,161],[117,162]],elbow:p=>u>.5?p[0]:p[1]-p[0]*.6})}
+  else if(id==="exercise"){
+    if((ms%12000)<6000){const u=(1-Math.cos(ms/170))/2,j=Math.sin(u*Math.PI)*6,a=.15+u*2.6,hip=[150,115-j],sh=[150,85-j];
+      body=person({hip,sh,head:[150,71-j],mouth:u>.7?"o":"smile",hands:[[sh[0]-9-30*Math.sin(a),sh[1]+3+30*Math.cos(a)],[sh[0]+9+30*Math.sin(a),sh[1]+3+30*Math.cos(a)]],feet:[[144-u*16,162-j],[156+u*16,162-j]]});
+      props=tx(182,100,10,"jumping jacks","var(--p)",.55)}
+    else{const u=(1-Math.cos(ms/420))/2,y=u*17;
+      body=person({hip:[150,115+y],sh:[150,85+y],head:[150,71+y],mouth:u>.6?"o":"smile",hands:[[146,103+y],[154,103+y]],feet:[[137,162],[163,162]]});
+      props=tx(182,100,10,"squats","var(--p)",.55)}}
+  else if(id==="wave"){const a=Math.sin(ms/150)*.5;
+    body=stand(150,{tilt:5,hands:[[139,118],[171+Math.sin(a)*14,83-Math.cos(a)*14]]});
+    props=tx(184,58,12,"Hi!")}
+  else if(id==="coffee"){const k=keys(ms,7000,[[0,0],[.2,0],[.38,1],[.55,1],[.72,0],[1,0]]),h=mix([228,113],[213,94],k);
+    body=sit({lean:(1-k)*2,tilt:-k*10,eyes:k>.9?"shut":"",hands:[[222,117],h]});
+    props=rc(h[0]-2,h[1]-7,9,11,"#e4574c",2)+`<path d="M${h[0]+2} ${h[1]-10}q-4-5 0-9t0-9" fill="none" stroke="var(--p)" stroke-width="1.3" opacity="${(1-k)*(.25+slow*.4)}"/>`+rc(256,106,12,14,"#8b90ab",3)}
+  else if(id==="news"){const flip=keys(ms,8000,[[0,1],[.86,1],[.93,.25],[1,1]]);
+    body=sit({lean:-1,tilt:5+Math.sin(ms/1500)*3,hands:[[218,112],[220,120]]});
+    props=`<g transform="translate(222 107) rotate(-6) scale(${flip} 1)">`+rc(-9,-18,24,32,"#fff",1)+rc(-6,-15,18,5,"#232849")+[-6,-1,4,9].map(y=>rc(-6,y,18,1.5,"#99a")).join("")+"</g>"}
+  else if(id==="charts"||id==="laptop"){const think=keys(ms,13000,[[0,0],[.45,0],[.52,1],[.72,1],[.8,0],[1,0]]);
+    body=sit({lean:3+(id==="charts"?think*3:-think*6),tilt:think*(id==="charts"?6:-8),mouth:think>.5?"flat":"smile",hands:[[227,117-(think<.5?tap(110):0)],mix([232,117-tap(85)],id==="charts"?[208,98]:[226,116],think)]});
+    if(id==="charts"){let c="";for(let i=0;i<6;i++){const y=102+Math.sin(ms/900+i*1.3)*5-i*.6;c+=seg([243+i*4.6,y-2],[243+i*4.6,y+9],.8,"#aab")+rc(241.5+i*4.6,y,3,6,Math.sin(ms/1200+i*2)>-.3?"#48cc9b":"#ff7d87")}props=laptop("#161a33")+c}
+    else props=laptop("#dfe6ff")+[99,104,109].map((y,i)=>rc(242,y,8+((ms/300+i*7)%16),2,"#4a52c4")).join("")}
+  else if(id==="lunch"||id==="dinner"){const k=keys(ms,4200,[[0,0],[.15,0],[.4,1],[.52,1],[.75,0],[1,0]]),h=mix([232,110],[213,95],k),chew=k<.2&&Math.sin(ms/110)>0;
+    body=sit({lean:(1-k)*3,tilt:(1-k)*5,mouth:k>.85||chew?"o":"smile",hands:[[224,118],h]});
+    props=seg(h,[h[0]+(k>.5?-5:8),h[1]+(k>.5?1:3)],1.6,"#c8ccda");
+    if(id==="lunch")props+=`<path d="M231 110h28q-3 10-14 10t-14-10z" fill="#4a9ad4"/>`+ci(240,110,4,"#f2c14e")+ci(249,109,5,"#e9a23b");
+    else props+=`<ellipse cx="243" cy="118" rx="16" ry="3.5" fill="#fff"/>`+ci(240,115,4,"#3f9d6c")+ci(248,115,4,"#d1694a")+rc(266,102,4,18,"#fff")+`<ellipse cx="268" cy="${97-fast}" rx="3" ry="${5+fast}" fill="#ffb02e"/>`}
+  else if(id==="water"){const tip=keys(ms,6000,[[0,0],[.2,0],[.35,1],[.8,1],[.95,0],[1,0]]),h=[134,110-tip*2];
+    body=stand(148,{view:-1,tilt:-tip*9,hands:[[152,116],h]});
+    props=`<g transform="rotate(${-tip*28} ${h[0]} ${h[1]})">`+rc(h[0]-13,h[1]-3,14,13,"#4a9ad4",3)+seg([h[0]-12,h[1]+2],[h[0]-22,h[1]-4],3,"#4a9ad4")+"</g>";
+    if(tip>.8){const k=(ms/600)%1;props+=[0,.33,.66].map(o=>{const q=(k+o)%1;return ci(115-q*2,104+q*15,1.5,"#4ab3ef")}).join("")}}
+  else if(id==="journal"){const think=keys(ms,10000,[[0,0],[.65,0],[.72,1],[.9,1],[.97,0],[1,0]]),h=mix([226+((ms/500)%9)+Math.sin(ms/90)*1.2,115],[210,96],think);
+    body=sit({lean:5-think*6,tilt:(1-think)*9-think*6,mouth:think>.5?"flat":"smile",hands:[[224,118],h]});
+    props=rc(222,117,30,3,"#fff",1)+seg(h,[h[0]+5,h[1]-10],2,"#f2a93b")+rc(262,106,8,14,"#4a52c4",2)}
+  else if(id==="meditate"){const br=(Math.sin(ms/1300)+1)/2,y=br*2.5;
+    props=`<circle cx="155" cy="124" r="${36+br*9}" fill="#ffd66b" opacity="${.1+br*.14}"/>`+rc(118,163,74,5,"#7b5ea7",3);
+    body=person({hip:[155,153],sh:[155,124-y],head:[155,110-y],eyes:"shut",hands:[[134,151],[176,151]],feet:[[164,160],[146,160]]});
+    props+=body+tx(184,94-y,10,"breathe","var(--p)",br*.7);body=""}
+  $("who").innerHTML=body+props;$("front").innerHTML=front;
+}
+function tickAct(){
+  const a=actNow(),hour=preview?PREVH[a[1]]:new Date().getHours(),key=hour+a[1]+(preview?"p":new Date().getMinutes());
+  if(key!==skyKey){skyKey=key;actId=a[1];background(hour);$("doing").textContent=a[2];$("room").setAttribute("aria-label",a[2])}
+}
+const calm=matchMedia("(prefers-reduced-motion: reduce)");
+let last=0;
+function loop(ms){requestAnimationFrame(loop);if(ms-last<(calm.matches?1000:32)||$("box").hidden||S.min||document.hidden)return;last=ms;tickAct();scene(actId,calm.matches?700:ms)}
+
+/* ---------- bubble and questions ---------- */
+const QUOTES=["Protect your capital first. Profit comes after survival.","One good setup beats ten impulsive clicks.","A loss taken by plan is still a good trade.","No setup, no trade. Waiting is a position.","Accept the loss. Never chase it back.","Three stop losses in a day? Close the screen.","Follow your risk-reward, even when it feels slow.","This is your business. Run it like one.","Small, steady green days build big accounts.","You don't have to trade every move. Catch yours.","Stay away from the screen during big news.","Look at the higher timeframe first, then act.","Discipline today is freedom later.","Your journal is your best mentor. Keep writing."];
+const none="No trades yet. Log one in Add trade and I'll keep count.";
+const all=()=>stats(trades),mon=()=>stats(trades.filter(t=>t.date.slice(0,7)===day().slice(0,7)));
+const QA=[
+ ["What is my total revenue?",()=>`Total profit from ${pl(all().w,"winning trade")}: ${money(all().gp)}`],
+ ["What is my total loss?",()=>`Total loss from ${pl(all().l,"losing trade")}: ${money(all().gl)}`],
+ ["What is my net P&L?",()=>`After wins and losses you are at ${money(all().net)}`],
+ ["How did I do today?",()=>{const a=stats(trades.filter(t=>t.date===day()));return a.n?`${pl(a.n)} today, ${money(a.net)}`:"No trades today. Waiting counts too."}],
+ ["How is this month?",()=>`${pl(mon().n)} this month, ${money(mon().net)}`],
+ ["How far is my goal?",()=>{const l=S.target-mon().net;return!S.target?"Set a goal in Settings first.":l<=0?"Goal reached! Protect it now.":`${S.cur}${num(l)} to go, about ${S.cur}${num(Math.ceil(l/(weekdaysLeft()||1)))} per weekday. Never force it.`}],
+ ["What is my win rate?",()=>`${all().rate}% of ${all().n} trades were winners.`],
+ ["What was my best trade?",()=>{const t=[...trades].sort((a,b)=>b.pnl-a.pnl)[0];return`${t.inst||"Trade"} on ${nice(t.date)}: ${money(t.pnl)}`}],
+ ["What was my worst trade?",()=>{const t=[...trades].sort((a,b)=>a.pnl-b.pnl)[0];return`${t.inst||"Trade"} on ${nice(t.date)}: ${money(t.pnl)}`}],
+ ["Which feeling costs me most?",()=>{const f=feelings()[0];return f.p<0?`"${f.k}" has cost you ${money(f.p)}. Pause when you notice it.`:"No feeling is losing you money so far."}],
+ ["What is my current streak?",()=>{const l=sorted().reverse(),s=Math.sign(l[0].pnl);let n=0;for(const t of l){if(Math.sign(t.pnl)!==s)break;n++}return s>0?`${n} wins in a row. Stay humble.`:s<0?`${n} losses in a row. Slow down, size down.`:"Your last trade was break-even."}],
+ ["Am I following my plan?",()=>`You followed your plan on ${all().plan}% of trades.`]];
+let qi=Math.random()*QUOTES.length|0,askOpen=false,closeT;
+const say=t=>$("bubble").textContent=t;
+const quote=()=>say(QUOTES[qi%QUOTES.length]);
+setInterval(()=>{if(!askOpen){qi++;quote()}},9000);
+QA.forEach(([q,f])=>{const b=document.createElement("button");b.textContent=q;b.onclick=()=>say(trades.length?(demo?"Example: ":"")+f():none);$("asks").appendChild(b)});
+function placeAsks(){const a=$("asks"),r=$("box").getBoundingClientRect(),w=206,h=a.offsetHeight,vw=innerWidth,vh=innerHeight;let x,y;
+  if(r.left>=w+10){x=r.left-w-8;y=r.bottom-h}else if(vw-r.right>=w+10){x=r.right+8;y=r.bottom-h}
+  else{x=Math.min(vw-w-8,Math.max(8,r.right-w));const above=r.top-16,below=vh-r.bottom-16;const m=Math.max(above,below,160);a.style.maxHeight=Math.min(m,420)+"px";y=above>=below?r.top-a.offsetHeight-8:r.bottom+8}
+  a.style.left=x+"px";a.style.top=Math.max(8,Math.min(vh-a.offsetHeight-8,y))+"px"}
+function openAsks(){clearTimeout(closeT);if(askOpen)return;askOpen=true;$("asks").style.maxHeight="";$("asks").hidden=false;placeAsks();say("Hi"+(S.name?" "+S.name:"")+"! What do you want to know?")}
+function closeAsks(now){clearTimeout(closeT);closeT=setTimeout(()=>{askOpen=false;$("asks").hidden=true;quote()},now?0:450)}
+[$("stage"),$("bubble"),$("asks")].forEach(el=>{el.onpointerenter=e=>{if(e.pointerType==="mouse"){if(el===$("stage"))openAsks();else clearTimeout(closeT)}};el.onpointerleave=e=>{if(e.pointerType==="mouse")closeAsks()}});
+$("stage").onpointerup=e=>{if(e.pointerType==="mouse"){waveUntil=performance.now()+3800;openAsks()}else askOpen?closeAsks(true):openAsks()};
+$("stage").onkeydown=e=>{if(e.key==="Enter"||e.key===" "){e.preventDefault();openAsks();$("asks").querySelector("button").focus()}};
+addEventListener("keydown",e=>{if(e.key==="Escape"&&askOpen)closeAsks(true)});
+
+/* ---------- moving the box ---------- */
+const bounds=()=>{const b=$("box"),m=innerWidth<=760;return{x:8,y:8,w:Math.max(0,innerWidth-b.offsetWidth-16),h:Math.max(0,innerHeight-b.offsetHeight-(m?76:16))}};
+function place(){const b=$("box");if(b.hidden)return;const z=bounds();b.style.left=z.x+S.x*z.w+"px";b.style.top=z.y+S.y*z.h+"px";if(askOpen)placeAsks()}
+function moveTo(left,top){const z=bounds();S.x=z.w?Math.max(0,Math.min(1,(left-z.x)/z.w)):0;S.y=z.h?Math.max(0,Math.min(1,(top-z.y)/z.h)):0;place()}
+let drag=null;
+$("grab").onpointerdown=e=>{if(e.target.closest("button"))return;const r=$("box").getBoundingClientRect();drag=[e.clientX-r.left,e.clientY-r.top];$("grab").setPointerCapture(e.pointerId);closeAsks(true)};
+$("grab").onpointermove=e=>{if(drag)moveTo(e.clientX-drag[0],e.clientY-drag[1])};
+$("grab").onpointerup=$("grab").onpointercancel=()=>{if(drag){drag=null;savePrefs()}};
+$("grab").onkeydown=e=>{const d={ArrowLeft:[-20,0],ArrowRight:[20,0],ArrowUp:[0,-20],ArrowDown:[0,20]}[e.key];if(d&&e.target===$("grab")){e.preventDefault();const r=$("box").getBoundingClientRect();moveTo(r.left+d[0],r.top+d[1]);savePrefs()}};
+addEventListener("resize",()=>{place();if(!$("p-home").hidden)drawCharts()});
+$("mini").onclick=()=>{S.min=!S.min;savePrefs();closeAsks(true);applyRoom()};
+$("shut").onclick=()=>{S.room=false;savePrefs();applyRoom();toast("Music box off. Turn it on again in Settings.")};
+function applyRoom(){const b=$("box");b.hidden=!S.room;b.classList.toggle("min",S.min);$("mini").textContent=S.min?"+":"–";$("sRoom").checked=S.room;
+  if(!S.room){mHalt();mUI();$("asks").hidden=true;askOpen=false}else{skyKey="";tickAct();scene(actId,700);place()}
+  document.querySelector("main").style.paddingBottom=S.room?b.offsetHeight+(innerWidth<=760?100:40)+"px":""}
+
+/* ---------- music (generated in the browser) ---------- */
+let AC=null,master=null,cur=null;const NB={};
+function nb(k){if(NB[k])return NB[k];const n=AC.sampleRate*4,b=AC.createBuffer(1,n,AC.sampleRate),d=b.getChannelData(0);let l=0;for(let i=0;i<n;i++){const w=Math.random()*2-1;if(k==="b"){l=(l+.02*w)/1.02;d[i]=l*3.5}else d[i]=w}return NB[k]=b}
+function nsrc(k,c){const s=AC.createBufferSource();s.buffer=nb(k);s.loop=true;c.nodes.push(s);return s}
+function osc(type,f,c){const o=AC.createOscillator();o.type=type;o.frequency.value=f;c.nodes.push(o);return o}
+function lfo(c,hz,depth,param){const l=osc("sine",hz,c),g=AC.createGain();g.gain.value=depth;l.connect(g);g.connect(param);l.start()}
+function ping(c,f,vol,len,at=0,type="sine"){const t=AC.currentTime+at,o=AC.createOscillator(),g=AC.createGain();o.type=type;o.frequency.value=f;g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(vol,t+.02);g.gain.exponentialRampToValueAtTime(.0001,t+len);o.connect(g);g.connect(c.out);o.start(t);o.stop(t+len+.1)}
+function every(c,fn,ms){fn();c.iv=setInterval(fn,ms)}
+const CH=[[110,164.8,220,261.6,329.6],[87.3,130.8,174.6,220,261.6],[130.8,196,261.6,329.6,392],[98,146.8,196,246.9,293.7]];
+const TR=[
+["Calm pad",c=>{const f=AC.createBiquadFilter();f.type="lowpass";f.frequency.value=900;f.connect(c.out);
+  const os=CH[0].map((fr,i)=>{const o=osc(i%2?"triangle":"sine",fr,c),g=AC.createGain();o.detune.value=(i-2)*4;g.gain.value=.05;o.connect(g);g.connect(f);o.start();lfo(c,.04+i*.017,.03,g.gain);return o});
+  let k=0;c.iv=setInterval(()=>{k=(k+1)%CH.length;os.forEach((o,i)=>o.frequency.setTargetAtTime(CH[k][i],AC.currentTime,2.5))},14000)}],
+["Soft piano",c=>{let k=0;every(c,()=>{const ch=CH[(k/8|0)%4];ping(c,ch[[1,2,3,4,3,2,4,1][k%8]]*2,.14,2.6,0,"triangle");if(k%8===0)ping(c,ch[0],.12,5);k++},650)}],
+["Singing bowls",c=>{const N=[196,220,261.6,293.7,329.6,392,440],d=osc("sine",98,c),g=AC.createGain();g.gain.value=.04;d.connect(g);g.connect(c.out);d.start();
+  every(c,()=>{const b=N[Math.random()*N.length|0];[[1,.22],[2.76,.1],[5.4,.04]].forEach(p=>ping(c,b*p[0],p[1],9))},5500)}],
+["Ocean waves",c=>{const s=nsrc("b",c),f=AC.createBiquadFilter(),g=AC.createGain();f.type="lowpass";f.frequency.value=600;g.gain.value=.4;s.connect(f);f.connect(g);g.connect(c.out);s.start();lfo(c,.09,.3,g.gain);lfo(c,.23,120,f.frequency)}],
+["Soft rain",c=>{const s=nsrc("w",c),h=AC.createBiquadFilter(),l=AC.createBiquadFilter(),g=AC.createGain();h.type="highpass";h.frequency.value=1500;l.type="lowpass";l.frequency.value=8000;g.gain.value=.12;s.connect(h);h.connect(l);l.connect(g);g.connect(c.out);s.start();const r=nsrc("b",c),rg=AC.createGain();rg.gain.value=.12;r.connect(rg);rg.connect(c.out);r.start()}]];
+const mvol=()=>S.vol/100*.6;
+function mHalt(){if(!cur)return;const c=cur;cur=null;clearInterval(c.iv);c.out.gain.setTargetAtTime(0,AC.currentTime,.2);setTimeout(()=>{c.nodes.forEach(n=>{try{n.stop()}catch(e){}});c.out.disconnect()},1200)}
+function mUI(){$("mPlay").textContent=cur?"■":"▶";$("mTrack").value=S.trk}
+function mStart(){try{if(!AC){AC=new(window.AudioContext||window.webkitAudioContext)();master=AC.createGain();master.connect(AC.destination)}AC.resume();master.gain.value=mvol();mHalt();
+  const c={out:AC.createGain(),nodes:[]};c.out.gain.value=0;c.out.connect(master);c.out.gain.setTargetAtTime(1,AC.currentTime,.6);TR[S.trk][1](c);cur=c}catch(e){toast("This browser could not play the music.")}mUI()}
+TR.forEach((t,i)=>$("mTrack").add(new Option(t[0],i)));
+$("mPlay").onclick=()=>{if(cur){mHalt();mUI()}else mStart()};
+$("mTrack").onchange=e=>{S.trk=+e.target.value;savePrefs();if(cur)mStart()};
+$("mNext").onclick=()=>{S.trk=(S.trk+1)%TR.length;savePrefs();mStart()};
+$("mVol").oninput=e=>{S.vol=+e.target.value;savePrefs();if(master)master.gain.setTargetAtTime(mvol(),AC.currentTime,.1)};
+
+/* ---------- settings, navigation, boot ---------- */
+const hostTheme=document.documentElement.getAttribute("data-theme");
+const AC_={indigo:"#4a52c4",teal:"#0e7480",plum:"#8b3f9e",amber:"#c0770f",rose:"#b83268"};
+function applyLook(){const r=document.documentElement,th=S.theme==="auto"?hostTheme:S.theme;th?r.setAttribute("data-theme",th):r.removeAttribute("data-theme");r.setAttribute("data-accent",S.accent);
+  $$("#themes button").forEach(b=>b.classList.toggle("on",b.dataset.th===S.theme));$$("#accents button").forEach(b=>b.setAttribute("aria-pressed",b.dataset.a===S.accent))}
+Object.entries(AC_).forEach(([k,v])=>{const b=document.createElement("button");b.className="sw";b.dataset.a=k;b.style.background=v;b.setAttribute("aria-label",k+" accent");b.onclick=()=>{S.accent=k;savePrefs();applyLook()};$("accents").appendChild(b)});
+$$("#themes button").forEach(b=>b.onclick=()=>{S.theme=b.dataset.th;savePrefs();applyLook()});
+function fillSettings(){[["sName","name"],["sTg","target"],["sCur","cur"]].forEach(([i,k])=>{if(document.activeElement!==$(i))$(i).value=S[k]});$("sRoom").checked=S.room;$("mVol").value=S.vol;mUI()}
+$("sName").oninput=e=>{S.name=e.target.value.trim();savePrefs();renderHome()};
+$("sTg").oninput=e=>{S.target=parseFloat(e.target.value)||0;savePrefs();renderHome()};
+$("sCur").oninput=e=>{S.cur=e.target.value.trim();savePrefs();render()};
+$("sRoom").onchange=e=>{S.room=e.target.checked;S.min=false;savePrefs();applyRoom()};
+$("sHome").onclick=()=>{S.x=S.y=1;savePrefs();place();toast(S.room?"Moved to the bottom right":"The box is off. Switch it on first.")};
+$("sPrev").add(new Option("Follow the clock",""));
+ACT.slice(0,-1).forEach((a,i)=>$("sPrev").add(new Option(hm(a[1]==="sleep"?1350:a[0])+" to "+hm(a[1]==="sleep"?330:ACT[i+1][0])+" · "+a[2],a[1])));
+$("sPrev").onchange=e=>{preview=e.target.value;skyKey="";if(preview&&!S.room){S.room=true;savePrefs()}S.min=false;applyRoom()};
+
+const PAGES=["home","add","journal","prefs"];
+function show(p){if(!PAGES.includes(p))p="home";PAGES.forEach(x=>$("p-"+x).hidden=x!==p);
+  $$(".side nav button").forEach(b=>b.dataset.go===p?b.setAttribute("aria-current","page"):b.removeAttribute("aria-current"));
+  if(p==="home")renderHome()}
+function go(p){show(p);try{history.replaceState(null,"","#"+p)}catch(e){}scrollTo(0,0)}
+$$("[data-go]").forEach(b=>b.onclick=()=>go(b.dataset.go));
+addEventListener("hashchange",()=>show(location.hash.slice(1)));
+$$("#range button").forEach(b=>b.onclick=()=>{range=+b.dataset.r;$$("#range button").forEach(x=>x.classList.toggle("on",x===b));drawCharts()});
+function render(){if(!$("p-home").hidden)renderHome();renderList()}
+$("eb").innerHTML=$("ea").innerHTML=EMO.map(e=>`<option>${e}</option>`).join("");
+$("date").value=$("ndate").value=day();
+applyLook();fillSettings();loadNote();show(location.hash.slice(1));renderList();quote();applyRoom();requestAnimationFrame(loop);
+
+/* ---------- email login (Supabase) ---------- */
+downloads={save:async({filename,data})=>{const u=URL.createObjectURL(new Blob(["﻿"+data],{type:"text/csv"})),l=document.createElement("a");l.href=u;l.download=filename;document.body.appendChild(l);l.click();l.remove();setTimeout(()=>URL.revokeObjectURL(u),1000)}};
+let sb=null,uid=null,loading=false,recovering=false,mode="login";
+const MODES={
+  login:{sub:"Log in to open your journal.",btn:"Log in",email:1,pass:"Password",swap:"Create an account"},
+  signup:{sub:"Create your account.",btn:"Sign up",email:1,pass:"Password (at least 8 characters)",swap:"I already have an account"},
+  forgot:{sub:"We will email you a link to set a new password.",btn:"Send reset link",email:1,swap:"Back to log in"},
+  reset:{sub:"Choose a new password.",btn:"Save password",pass:"New password (at least 8 characters)"}};
+const authMsg=t=>{$("authMsg").textContent=t||"";$("authMsg").hidden=!t};
+function setMode(m){mode=m;const o=MODES[m];$("authSub").textContent=o.sub;$("authBtn").textContent=o.btn;$("authBtn").hidden=false;$("authBtn").disabled=false;
+  $("fEmail").hidden=!o.email;$("email").required=!!o.email;$("fPass").hidden=!o.pass;$("pass").required=!!o.pass;
+  $("passLabel").textContent=o.pass||"";$("pass").minLength=m==="login"?0:8;$("pass").autocomplete=m==="login"?"current-password":"new-password";$("pass").value="";
+  $("swapBtn").hidden=!o.swap;$("swapBtn").textContent=o.swap||"";$("forgotBtn").hidden=m!=="login";authMsg("")}
+$("swapBtn").onclick=()=>setMode(mode==="login"?"signup":"login");
+$("forgotBtn").onclick=()=>setMode("forgot");
+const here=()=>location.origin+location.pathname;
+$("authForm").onsubmit=async e=>{e.preventDefault();if(!sb)return;
+  const email=$("email").value.trim(),password=$("pass").value;$("authBtn").disabled=true;authMsg("");
+  try{let r;
+    if(mode==="login")r=await sb.auth.signInWithPassword({email,password});
+    else if(mode==="signup"){r=await sb.auth.signUp({email,password,options:{emailRedirectTo:here()}});
+      if(!r.error&&!r.data.session){setMode("login");authMsg("Check your email and open the confirmation link, then log in.");return}}
+    else if(mode==="forgot"){r=await sb.auth.resetPasswordForEmail(email,{redirectTo:here()});
+      if(!r.error){setMode("login");authMsg("If that email has an account, a reset link is on its way.");return}}
+    else{r=await sb.auth.updateUser({password});
+      if(!r.error){recovering=false;toast("Password changed");const s=(await sb.auth.getSession()).data.session;await enter(s);return}}
+    if(r.error)authMsg(r.error.message);
+  }catch(err){authMsg("Could not reach the server. Check your connection and try again.")}
+  $("authBtn").disabled=false};
+
+const ok=r=>{if(r.error)throw r.error;return r};
+const store={doc:id=>({
+  set:data=>sb.from("items").upsert({user_id:uid,id,data}).then(ok),
+  delete:()=>sb.from("items").delete().eq("user_id",uid).eq("id",id).then(ok)})};
+async function fetchAll(){const out=[];for(let from=0;;from+=1000){const{data}=ok(await sb.from("items").select("id,data").order("id").range(from,from+999));out.push(...data);if(data.length<1000)return out}}
+async function enter(session){
+  if(!session||loading||recovering||uid===session.user.id)return;
+  loading=true;$("authSub").textContent="Loading your journal…";
+  try{
+    const docs=(await fetchAll()).map(r=>r.data);
+    uid=session.user.id;col=store;
+    trades=docs.filter(d=>d.type==="trade");notes={};docs.filter(d=>d.type==="note").forEach(d=>notes[d.date]=d);
+    const p=docs.find(d=>d.type==="prefs");if(p)PREFKEYS.forEach(k=>{if(p[k]!==undefined)S[k]=p[k]});
+    $("who_email").textContent="Logged in as "+session.user.email;$("sync").textContent=session.user.email;$("pass").value="";
+    document.body.classList.remove("out");applyLook();fillSettings();loadNote();show(location.hash.slice(1));renderList();applyRoom();
+  }catch(err){setMode("login");authMsg("Logged in, but your journal did not load: "+err.message+" Press Log in to try again.");uid=null;col=null}
+  loading=false}
+$("logout").onclick=async()=>{await sb.auth.signOut({scope:"local"});location.reload()};
+
+if(SUPABASE_URL.startsWith("PASTE")||SUPABASE_KEY.startsWith("PASTE"))$("authSub").textContent="Setup needed: open index.html in a text editor and paste your Supabase project URL and publishable key near the bottom. SETUP.txt explains how.";
+else if(!window.supabase)$("authSub").textContent="The login library did not load. Check your connection and reload.";
+else{
+  const linkError=new URLSearchParams(location.hash.slice(1)).get("error_description");
+  sb=window.supabase.createClient(SUPABASE_URL,SUPABASE_KEY);
+  sb.auth.onAuthStateChange((event,session)=>{
+    if(event==="PASSWORD_RECOVERY"){recovering=true;setMode("reset");return}
+    if(event==="SIGNED_OUT"){if(uid)location.reload();return}
+    /* run outside the callback: calling Supabase inside it can deadlock */
+    setTimeout(()=>{if(recovering)return;if(session)enter(session);else if(event==="INITIAL_SESSION"){setMode("login");if(linkError)authMsg(linkError)}},0)});
+}
+</script>
+</body>
+</html>
