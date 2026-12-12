@@ -661,6 +661,7 @@ const MODES={
   signup:{sub:"Create your account.",btn:"Sign up",email:1,pass:"Password (at least 8 characters)",swap:"I already have an account"},
   forgot:{sub:"We will email you a link to set a new password.",btn:"Send reset link",email:1,swap:"Back to log in"},
   reset:{sub:"Choose a new password.",btn:"Save password",pass:"New password (at least 8 characters)"}};
+const gate=on=>{$("auth").hidden=!on;document.body.classList.toggle("out",on)};
 const authMsg=t=>{$("authMsg").textContent=t||"";$("authMsg").hidden=!t};
 function setMode(m){mode=m;const o=MODES[m];$("authSub").textContent=o.sub;$("authBtn").textContent=o.btn;$("authBtn").hidden=false;$("authBtn").disabled=false;
   $("fEmail").hidden=!o.email;$("email").required=!!o.email;$("fPass").hidden=!o.pass;$("pass").required=!!o.pass;
@@ -678,7 +679,7 @@ $("authForm").onsubmit=async e=>{e.preventDefault();if(!sb)return;
     else if(mode==="forgot"){r=await sb.auth.resetPasswordForEmail(email,{redirectTo:here()});
       if(!r.error){setMode("login");authMsg("If that email has an account, a reset link is on its way.");return}}
     else{r=await sb.auth.updateUser({password});
-      if(!r.error){recovering=false;toast("Password changed");const s=(await sb.auth.getSession()).data.session;await enter(s);return}}
+      if(!r.error){recovering=false;toast("Password changed");const s=(await sb.auth.getSession()).data.session;await enter(s);gate(false);return}}
     if(r.error)authMsg(r.error.message);
   }catch(err){authMsg("Could not reach the server. Check your connection and try again.")}
   $("authBtn").disabled=false};
@@ -697,7 +698,7 @@ async function enter(session){
     trades=docs.filter(d=>d.type==="trade");notes={};docs.filter(d=>d.type==="note").forEach(d=>notes[d.date]=d);
     const p=docs.find(d=>d.type==="prefs");if(p)PREFKEYS.forEach(k=>{if(p[k]!==undefined)S[k]=p[k]});
     $("who_email").textContent="Logged in as "+session.user.email;$("sync").textContent=session.user.email;$("pass").value="";
-    document.body.classList.remove("out");applyLook();fillSettings();loadNote();show(location.hash.slice(1));renderList();applyRoom();
+    gate(false);applyLook();fillSettings();loadNote();show(location.hash.slice(1));renderList();applyRoom();
   }catch(err){setMode("login");authMsg("Logged in, but your journal did not load: "+err.message+" Press Log in to try again.");uid=null;col=null}
   loading=false}
 $("logout").onclick=async()=>{await sb.auth.signOut({scope:"local"});location.reload()};
@@ -708,7 +709,7 @@ else{
   const linkError=new URLSearchParams(location.hash.slice(1)).get("error_description");
   sb=window.supabase.createClient(SUPABASE_URL,SUPABASE_KEY);
   sb.auth.onAuthStateChange((event,session)=>{
-    if(event==="PASSWORD_RECOVERY"){recovering=true;setMode("reset");return}
+    if(event==="PASSWORD_RECOVERY"){recovering=true;gate(true);setMode("reset");return}
     if(event==="SIGNED_OUT"){if(uid)location.reload();return}
     /* run outside the callback: calling Supabase inside it can deadlock */
     setTimeout(()=>{if(recovering)return;if(session)enter(session);else if(event==="INITIAL_SESSION"){setMode("login");if(linkError)authMsg(linkError)}},0)});
