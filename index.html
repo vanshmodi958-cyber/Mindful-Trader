@@ -77,7 +77,26 @@ td,th{text-align:left;padding:7px 8px 7px 0;border-bottom:1px solid var(--line)}
 .switch input{width:20px;height:20px;accent-color:var(--accent)}
 .sw{width:34px;height:34px;border-radius:50%;padding:0;border:3px solid var(--card);box-shadow:0 0 0 1px var(--line)}
 .sw[aria-pressed="true"]{box-shadow:0 0 0 3px var(--ink)}
+#themes{display:grid;grid-template-columns:repeat(auto-fill,minmax(130px,1fr));gap:10px}
+.theme{display:flex;flex-direction:column;gap:6px;padding:6px 6px 8px;font-size:13px;border:2px solid var(--line)}
+.theme[aria-pressed="true"]{border-color:var(--accent);box-shadow:0 0 0 2px var(--accent)}
+.pv{display:flex;height:62px;border-radius:7px;overflow:hidden;border:1px solid #8884}
+.pv i{width:22%}.pv>span{flex:1;margin:10px;border-radius:5px;display:flex;align-items:end;padding:6px}
+.pv em{display:block;width:55%;height:9px;border-radius:5px}
 #toast{position:fixed;left:50%;bottom:calc(84px + env(safe-area-inset-bottom,0px));transform:translateX(-50%);background:var(--ink);color:var(--bg);padding:9px 15px;border-radius:10px;z-index:40;max-width:90vw;width:max-content}
+@property --bg{syntax:"<color>";inherits:true;initial-value:#edf0f7}
+@property --card{syntax:"<color>";inherits:true;initial-value:#ffffff}
+@property --soft{syntax:"<color>";inherits:true;initial-value:#f3f5fb}
+@property --line{syntax:"<color>";inherits:true;initial-value:#dbe0ee}
+@property --ink{syntax:"<color>";inherits:true;initial-value:#1a2140}
+@property --mute{syntax:"<color>";inherits:true;initial-value:#59617f}
+@property --accent{syntax:"<color>";inherits:true;initial-value:#4a52c4}
+@property --on{syntax:"<color>";inherits:true;initial-value:#ffffff}
+@property --side{syntax:"<color>";inherits:true;initial-value:#1a2140}
+@property --sideink{syntax:"<color>";inherits:true;initial-value:#c7cdec}
+@property --win{syntax:"<color>";inherits:true;initial-value:#11795a}
+@property --loss{syntax:"<color>";inherits:true;initial-value:#c23a48}
+:root{transition:--bg var(--fade,0s) linear,--card var(--fade,0s) linear,--soft var(--fade,0s) linear,--line var(--fade,0s) linear,--ink var(--fade,0s) linear,--mute var(--fade,0s) linear,--accent var(--fade,0s) linear,--on var(--fade,0s) linear,--side var(--fade,0s) linear,--sideink var(--fade,0s) linear,--win var(--fade,0s) linear,--loss var(--fade,0s) linear}
 /* floating room */
 #box{position:fixed;width:218px;z-index:20;background:var(--card);border:1px solid var(--line);border-radius:14px;box-shadow:0 8px 22px -12px #0007;overflow:hidden}
 #grab{display:flex;justify-content:space-between;align-items:center;gap:8px;padding:3px 5px 3px 10px;cursor:grab;touch-action:none;user-select:none}
@@ -196,9 +215,10 @@ body.out>:not(#auth):not(#toast){display:none!important}
     <div><label for="sName">Your name</label><input id="sName" maxlength="30"></div>
     <div><label for="sTg">Monthly profit goal</label><input type="number" id="sTg" min="0" step="any"></div>
     <div><label for="sCur">Currency symbol</label><input id="sCur" maxlength="3"></div></div></div>
-  <div class="card"><h2 style="margin-bottom:10px">Look</h2><div class="row" style="justify-content:flex-start;gap:24px">
-    <div class="seg" id="themes"><button class="sm" data-th="auto">Auto</button><button class="sm" data-th="light">Light</button><button class="sm" data-th="dark">Dark</button></div>
-    <div class="seg" id="accents" style="gap:10px"></div></div></div>
+  <div class="card"><h2 style="margin-bottom:10px">Theme</h2><div id="themes"></div>
+    <p><label class="switch"><input type="checkbox" id="sCycle">Slowly change colours on its own</label></p>
+    <label for="sEvery">Move to the next theme every</label><select id="sEvery" style="max-width:220px"><option value="15">15 seconds</option><option value="30">30 seconds</option><option value="60">1 minute</option><option value="300">5 minutes</option></select>
+    <p style="color:var(--mute);margin-bottom:0">Pick a light theme to cycle through the light ones, or a dark theme to cycle through the dark ones.</p></div>
   <div class="card"><h2>Account</h2><p id="who_email" style="color:var(--mute)"></p><button id="logout">Log out</button></div>
   <div class="card"><h2>Your data</h2><p style="color:var(--mute)">CSV files from your old MindfulTrader import here too.</p>
     <button id="exp">Export CSV</button> <button id="imp">Import CSV</button><input type="file" id="file" accept=".csv,text/csv" hidden>
@@ -226,7 +246,7 @@ const $=id=>document.getElementById(id),$$=s=>[...document.querySelectorAll(s)];
 const EMO=["Calm","Confident","Excited","Anxious","FOMO","Greedy","Fearful","Angry / revenge","Bored","Tired"];
 const day=(d=new Date())=>d.toLocaleDateString("en-CA");
 const esc=s=>String(s??"").replace(/[&<>"']/g,c=>"&#"+c.charCodeAt(0)+";");
-const DEF={name:"",cur:"₹",target:25000,theme:"auto",accent:"indigo",room:false,x:1,y:1,min:false,vol:45,trk:0};
+const DEF={name:"",cur:"₹",target:25000,theme:"auto",accent:"indigo",room:false,x:1,y:1,min:false,vol:45,trk:0,cycle:false,every:30};
 let S={...DEF},trades=[],notes={},demo=false,col=null,editing=null,range=0,month=day().slice(0,7),preview="";
 function cache(){}
 let realBackup={t:[],n:{}};
@@ -625,12 +645,43 @@ $("mVol").oninput=e=>{S.vol=+e.target.value;savePrefs();if(master)master.gain.se
 
 /* ---------- settings, navigation, boot ---------- */
 const hostTheme=document.documentElement.getAttribute("data-theme");
-const AC_={indigo:"#4a52c4",teal:"#0e7480",plum:"#8b3f9e",amber:"#c0770f",rose:"#b83268"};
-function applyLook(){const r=document.documentElement,th=S.theme==="auto"?hostTheme:S.theme;th?r.setAttribute("data-theme",th):r.removeAttribute("data-theme");r.setAttribute("data-accent",S.accent);
-  $$("#themes button").forEach(b=>b.classList.toggle("on",b.dataset.th===S.theme));$$("#accents button").forEach(b=>b.setAttribute("aria-pressed",b.dataset.a===S.accent))}
-Object.entries(AC_).forEach(([k,v])=>{const b=document.createElement("button");b.className="sw";b.dataset.a=k;b.style.background=v;b.setAttribute("aria-label",k+" accent");b.onclick=()=>{S.accent=k;savePrefs();applyLook()};$("accents").appendChild(b)});
-$$("#themes button").forEach(b=>b.onclick=()=>{S.theme=b.dataset.th;savePrefs();applyLook()});
-function fillSettings(){[["sName","name"],["sTg","target"],["sCur","cur"]].forEach(([i,k])=>{if(document.activeElement!==$(i))$(i).value=S[k]});$("sRoom").checked=S.room;$("mVol").value=S.vol;mUI()}
+/* name, dark?, bg, card, soft, line, ink, mute, accent, on-accent, sidebar, sidebar text, win, loss */
+const THEMES={
+cloud:["Cloud",0,"#edf0f7","#ffffff","#f3f5fb","#dbe0ee","#1a2140","#59617f","#4a52c4","#ffffff","#1a2140","#c7cdec","#11795a","#c23a48"],
+ocean:["Ocean breeze",0,"#e0f0f6","#fbfeff","#edf7fa","#c4dfe9","#0d2b3a","#476270","#0b6e8f","#ffffff","#0b3346","#bfe0ec","#0f7552","#bd3547"],
+sage:["Sage garden",0,"#e7efe3","#fcfdf9","#f0f5ec","#cfddc8","#1e2d20","#526355","#3d6b47","#ffffff","#213a2a","#cfe0cf","#1b7339","#b03e2b"],
+blossom:["Blossom",0,"#fae8ed","#fffafb","#fdf1f4","#eecdd7","#3a1a28","#74505e","#a8325f","#ffffff","#4a1d33","#f3cbd9","#17714c","#bc2c2c"],
+sunset:["Peach sunset",0,"#fceada","#fffbf7","#fdf2e8","#efd3bb","#35211a","#715548","#a8460f","#ffffff","#3b2038","#f2d0c0","#1a6f44","#b82c3a"],
+lavender:["Lavender",0,"#ede9fb","#fdfcff","#f4f2fc","#d8d1f1","#241c46","#5d567e","#6a47c2","#ffffff","#2a2152","#d3caf5","#117055","#b83252"],
+midnight:["Midnight",1,"#11142a","#1a1e3a","#22274a","#2c3155","#e9ebfa","#9aa1c4","#98a0ff","#11142a","#0b0d1d","#b6bce0","#48cc9b","#ff7d87"],
+emerald:["Emerald night",1,"#0b1714","#13241e","#1a3028","#27453a","#e6f4ee","#93b3a6","#4fd6a5","#06231a","#06100d","#a9cfc0","#6be38f","#ff8579"],
+gold:["Black and gold",1,"#0f0e0c","#1b1a17","#262420","#3b372e","#f3eee3","#aca391","#e8b54a","#1d1503","#060605","#cfc5ad","#5fcf8a","#ff7a6e"],
+sea:["Deep sea",1,"#071826","#0e2538","#15314a","#214461","#e4f3fc","#8fb0c6","#45c4f0","#04202e","#040e18","#a9cce0","#4dd6a2","#ff8a8f"],
+plum:["Plum night",1,"#190f20","#27182f","#332040","#4a305a","#f6ebfa","#b89cc4","#e58ad8","#2b0a27","#0f0914","#d8bde3","#55d3a0","#ff8087"]};
+const VARS=["--bg","--card","--soft","--line","--ink","--mute","--accent","--on","--side","--sideink","--win","--loss"];
+const themeId=()=>({light:"cloud",dark:"midnight"})[S.theme]||(THEMES[S.theme]?S.theme:"auto");
+function paint(id,seconds){const r=document.documentElement,t=THEMES[id];
+  r.style.setProperty("--fade",seconds+"s");
+  VARS.forEach((v,i)=>t?r.style.setProperty(v,t[i+2]):r.style.removeProperty(v));
+  r.style.colorScheme=t?(t[1]?"dark":"light"):"";
+  const th=t?(t[1]?"dark":"light"):hostTheme;th?r.setAttribute("data-theme",th):r.removeAttribute("data-theme");
+  $$("#themes button").forEach(b=>b.setAttribute("aria-pressed",b.dataset.th===id))}
+let cycleT,lookKey=null;
+function applyLook(){const id=themeId(),key=[id,S.cycle,S.every].join();if(key===lookKey)return;
+  const first=lookKey===null;lookKey=key;clearInterval(cycleT);paint(id,first?0:1.5);
+  if(!S.cycle)return;
+  const t=THEMES[id],dark=t?t[1]:(hostTheme?+(hostTheme==="dark"):+matchMedia("(prefers-color-scheme: dark)").matches);
+  const list=Object.keys(THEMES).filter(k=>THEMES[k][1]===dark);let n=t?list.indexOf(id):0;
+  if(!t)paint(list[0],1.5);
+  cycleT=setInterval(()=>{n=(n+1)%list.length;paint(list[n],Math.min(10,S.every*.6))},S.every*1000)}
+["auto",...Object.keys(THEMES)].forEach(id=>{const t=THEMES[id],b=document.createElement("button"),a=THEMES.cloud,d=THEMES.midnight;
+  const bg=t?t[2]:`linear-gradient(115deg,${a[2]} 50%,${d[2]} 50%)`,card=t?t[3]:`linear-gradient(115deg,${a[3]} 50%,${d[3]} 50%)`;
+  b.className="theme";b.dataset.th=id;
+  b.innerHTML=`<span class="pv" style="background:${bg}"><i style="background:${(t||a)[10]}"></i><span style="background:${card}"><em style="background:${(t||a)[8]}"></em></span></span>${t?t[0]:"Match my device"}`;
+  b.onclick=()=>{S.theme=id;savePrefs();applyLook()};$("themes").appendChild(b)});
+function fillSettings(){[["sName","name"],["sTg","target"],["sCur","cur"]].forEach(([i,k])=>{if(document.activeElement!==$(i))$(i).value=S[k]});$("sRoom").checked=S.room;$("mVol").value=S.vol;$("sCycle").checked=S.cycle;$("sEvery").value=S.every;mUI()}
+$("sCycle").onchange=e=>{S.cycle=e.target.checked;savePrefs();applyLook()};
+$("sEvery").onchange=e=>{S.every=+e.target.value;savePrefs();applyLook()};
 $("sName").oninput=e=>{S.name=e.target.value.trim();savePrefs();renderHome()};
 $("sTg").oninput=e=>{S.target=parseFloat(e.target.value)||0;savePrefs();renderHome()};
 $("sCur").oninput=e=>{S.cur=e.target.value.trim();savePrefs();render()};
